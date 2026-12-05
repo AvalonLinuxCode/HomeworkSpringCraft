@@ -6,14 +6,16 @@
 
 ## 模型清单
 
-| # | 模型名称 | 文件 | 用途 | 状态 |
-|---|----------|------|------|------|
-| 1 | 用例图 | `use_case.drawio` | 需求分析：功能模块与参与者关系 | ⬜ 待绘制 |
-| 2 | 体系结构图 | `architecture.drawio` | 架构设计：分层与模块 | ⬜ 待绘制 |
-| 3 | E-R 图 | `er_diagram.drawio` | 数据库设计：实体与关系 | ⬜ 待绘制 |
-| 4 | 类图 | `class_diagram.drawio` | 详细设计：类与关系 | ⬜ 待生成 |
-| 5 | 活动图 | `activity_diagram.drawio` | 业务流程：课程发布/购买流程 | ⬜ 待绘制 |
-| 6 | 时序图 | `sequence_diagram.drawio` | 交互细节：讲师管理流程 | ⬜ 待绘制 |
+| # | 模型名称 | 可编辑源文件（v2，含轮播切片） | 导出图（v1.0，历史） | 用途 | 状态 |
+|---|----------|-------------------------------|----------------------|------|------|
+| 1 | 用例图 | `use_case_overall_v2.drawio.svg` | `use_case_overall_v1.0.svg` | 需求分析：功能模块与参与者 | ✅ 已绘制 |
+| 2 | 体系结构图 | `architecture_overall_v2.drawio.svg` | `architecture_overall_v1.0.svg` | 架构设计：分层与模块 | ✅ 已绘制 |
+| 3 | E-R 图 | `er_diagram_v2.drawio.svg` | `er_diagram_core_v1.0.svg` | 数据库设计：实体与关系 | ✅ 已绘制 |
+| 4 | 类图 | `class_diagram_service_v2.drawio.svg` | `class_diagram_service_v1.0.svg` | 详细设计：四条纵向切片 | ✅ 已绘制 |
+| 5 | 时序图 | `sequence_diagram_v2.drawio.svg`（3 页：讲师 / 轮播后台 / 轮播前台） | `sequence_diagram_instructor_v1.0.svg` | 交互细节 | ✅ 已绘制 |
+| 6 | 活动图 | `activity_diagram_v2.drawio.svg` | — | 业务流程：课程上架/下架/删除 | ✅ 已绘制 |
+
+> v2 均为 `.drawio.svg`（draw.io 可编辑，含嵌入 XML），已补入 **v0.3.0 轮播（Banner）切片**；v1.0 为旧版扁平导出，保留作历史对照。
 
 ---
 
@@ -21,31 +23,45 @@
 
 ### 用例图
 
-- **参与者**：管理员、学员、系统
+- **参与者**：管理员、学员（无认证，AuthService 明确排除，故无登录/注册用例）
 - **用例**：
-  - 后台：登录、讲师管理、课程管理、分类管理
-  - 前台：注册/登录、浏览课程、浏览讲师、购买课程
+  - 后台：讲师管理、课程管理、分类管理、轮播管理
+  - 前台：浏览课程、课程详情、浏览讲师、课程搜索、首页轮播浏览
 
 ### E-R 图
 
-- **实体**：user、instructor、category、course、order
+- **实体**（`schema.sql` 共 6 表）：users、instructor、category、course、orders、banner
 - **关系**：
-  - user 1:N order
   - instructor 1:N course
-  - category 1:N category（自引用）
   - category 1:N course
-  - course 1:N order
+  - category 1:N category（自引用 `parent_id`）
+  - users 1:N orders、course 1:N orders
+  - banner 独立表（无外键关联）
+- 注：users / orders 仅存在于 DDL，未实现 Service 切片；当前实现覆盖 instructor / course / category / banner 四条纵向切片。
 
 ### 类图
 
-- 使用 IDEA 插件自动生成
-- 包：`com.eduplatform.*`
-- 实体类 + Service 接口 + Controller
+- 四条纵向切片：Instructor / Course / Category / **Banner**
+- 每片结构：Controller（admin + front）→ Service（接口 + Impl）→ Mapper（BaseMapper + XML）→ Entity；DTO / VO 为 `record`
+- Banner 切片：`BannerAdminController`(/api/admin/banners)、`BannerFrontController`(/api/front/banners)、`BannerService`(listAll / listEnabled / create / update / delete)、`BannerMapper`、`Banner` 实体
+
+### 时序图
+
+`sequence_diagram_v2.drawio.svg` 含 3 页：
+
+- **讲师管理**：创建（POST /api/admin/instructors）与删除（DELETE /api/admin/instructors/{id}），管理员 → Controller → Service → Mapper → PostgreSQL。
+- **轮播·后台管理**：`BannerAdminController` 创建轮播，`BannerService` 先校验 `linkUrl` 为站内相对路径，再落库。
+- **轮播·前台浏览**：`BannerFrontController` → `BannerService.listEnabled()` → 仅返回 `enabled=true` 且按 `sort_order` 排序的 `List<BannerVO>`。
 
 ### 活动图
 
-- 课程发布活动：草稿 → 上架 → 下架
-- 课程购买活动：浏览 → 加入购物车 → 支付 → 完成
+`activity_diagram_v2.drawio.svg` 按真实 Service 逻辑建模课程后台操作：
+
+- **上架 `publish(id)`**：SQL 守卫 `status <> 'published'`，命中则置 `published`，否则抛 `BusinessException「课程已上架，无需重复上架」`。
+- **下架 `unpublish(id)`**：守卫 `status = 'published'`，命中则置回 `draft`，否则抛 `BusinessException「课程未上架，无法下架」`。
+- **删除 `delete(id)`**：存在关联订单则抛 `BusinessException`，否则 `deleteById`。
+- **前置 `requireCourse(id)`**：课程不存在 → `NotFoundException(404)`。
+- 状态机：`draft ⇄ published`；`archived` 枚举已定义但无 Service 写入路径；课程购买流程未实现（无订单 Service），故不绘制。
 
 ---
 
