@@ -65,7 +65,7 @@
         JOIN instructor i ON i.id = c.instructor_id
         LEFT JOIN category cat ON cat.id = c.category_id
         <include refid="courseFilters"/>
-        ORDER BY c.id DESC
+        ORDER BY c.id ASC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 

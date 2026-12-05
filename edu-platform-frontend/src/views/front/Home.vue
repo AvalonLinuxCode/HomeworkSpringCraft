@@ -1,11 +1,15 @@
 <template>
   <div>
-    <el-carousel height="280px" class="hero" :interval="5000">
-      <el-carousel-item v-for="(item, idx) in banners" :key="idx">
-        <div class="hero-slide">
+    <el-carousel v-if="banners.length" height="280px" class="hero" :interval="5000">
+      <el-carousel-item v-for="item in banners" :key="item.id">
+        <component
+          :is="item.linkUrl ? 'router-link' : 'div'"
+          v-bind="item.linkUrl ? { to: item.linkUrl } : {}"
+          class="hero-slide"
+        >
           <h1>{{ item.title }}</h1>
-          <p>{{ item.subtitle }}</p>
-        </div>
+          <p v-if="item.subtitle">{{ item.subtitle }}</p>
+        </component>
       </el-carousel-item>
     </el-carousel>
 
@@ -17,7 +21,7 @@
       <el-row :gutter="16">
         <el-col v-for="course in courses" :key="course.id" :xs="24" :sm="12" :md="8">
           <router-link :to="`/courses/${course.id}`" class="card-link">
-            <el-card shadow="hover" class="course-card">
+            <el-card class="course-card">
               <div class="cover">{{ course.title.slice(0, 1) }}</div>
               <h3 class="card-title">{{ course.title }}</h3>
               <p class="card-desc">{{ course.description || '暂无简介' }}</p>
@@ -40,7 +44,7 @@
       <el-row :gutter="16">
         <el-col v-for="ins in instructors" :key="ins.id" :xs="24" :sm="12" :md="8">
           <router-link :to="`/instructors/${ins.id}`" class="card-link">
-            <el-card shadow="hover" class="ins-card">
+            <el-card class="ins-card">
               <el-avatar :size="56">{{ ins.name.slice(0, 1) }}</el-avatar>
               <h3 class="card-title">{{ ins.name }}</h3>
               <p class="card-desc">{{ ins.title || '讲师' }}</p>
@@ -55,16 +59,12 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { bannerApi } from '@/api/banner'
 import { courseApi } from '@/api/course'
 import { instructorApi } from '@/api/instructor'
-import type { CourseVO, InstructorVO } from '@/types'
+import type { BannerVO, CourseVO, InstructorVO } from '@/types'
 
-const banners = [
-  { title: '在线教育平台', subtitle: '精选名师课程，随时随地学习' },
-  { title: '课程浏览', subtitle: '按分类、讲师快速找到想要的课程' },
-  { title: '后台管理', subtitle: '讲师 / 分类 / 课程一站式维护' }
-]
-
+const banners = ref<BannerVO[]>([])
 const courses = ref<CourseVO[]>([])
 const instructors = ref<InstructorVO[]>([])
 const loading = ref(false)
@@ -72,10 +72,12 @@ const loading = ref(false)
 onMounted(async () => {
   loading.value = true
   try {
-    const [coursePage, insList] = await Promise.all([
+    const [bannerList, coursePage, insList] = await Promise.all([
+      bannerApi.frontList(),
       courseApi.search({ pageNum: 1, pageSize: 6 }),
       instructorApi.listAll()
     ])
+    banners.value = bannerList
     courses.value = coursePage.records
     instructors.value = insList.slice(0, 6)
   } catch {
@@ -88,80 +90,70 @@ onMounted(async () => {
 
 <style scoped>
 .hero {
-  border-radius: 8px;
+  border-radius: 0;
+  border: 2px solid #000000;
   overflow: hidden;
-  margin-bottom: 32px;
+  margin-bottom: 128px;
 }
+/* 首页 banner = 黑反转区块（每页不超过两次） */
 .hero-slide {
   height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  color: #fff;
-  background: linear-gradient(120deg, #409eff, #79bbff);
+  align-items: flex-start;
+  padding: 0 64px;
+  color: #ffffff;
+  background: #000000;
 }
 .hero-slide h1 {
-  font-size: 32px;
-  margin: 0 0 12px;
+  font-size: 64px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 900;
+  margin: 0 0 16px;
+}
+.hero-slide p {
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 0;
 }
 .section {
-  margin-bottom: 40px;
+  margin-bottom: 128px;
+}
+.section:last-child {
+  margin-bottom: 0;
 }
 .section-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 32px;
 }
 .section-head h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 900;
 }
 .more {
-  color: #409eff;
+  color: #000000;
   font-size: 14px;
+  font-weight: 700;
+  transition-property: color;
+  transition-duration: 200ms;
 }
-.card-link {
-  display: block;
-  margin-bottom: 16px;
+.more:hover {
+  text-decoration: underline;
+}
+.more:active {
+  color: #ff3366;
 }
 .course-card {
   height: 100%;
 }
-.cover {
-  height: 130px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40px;
-  color: #fff;
-  background: linear-gradient(135deg, #909399, #c0c4cc);
-  border-radius: 4px;
-  margin-bottom: 12px;
-}
-.card-title {
-  margin: 8px 0;
-  font-size: 16px;
-}
-.card-desc {
-  color: #909399;
-  font-size: 13px;
-  min-height: 36px;
-  margin: 0 0 8px;
-}
-.card-meta {
-  display: flex;
-  justify-content: space-between;
-  color: #606266;
-  font-size: 13px;
-}
-.price {
-  color: #f56c6c;
-  font-weight: 600;
-}
 .ins-card {
-  text-align: center;
   height: 100%;
 }
 </style>

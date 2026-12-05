@@ -14,7 +14,7 @@
         <where>
             <include refid="keywordFilter"/>
         </where>
-        ORDER BY id DESC
+        ORDER BY id ASC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 

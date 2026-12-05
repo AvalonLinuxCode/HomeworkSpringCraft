@@ -22,7 +22,8 @@ const router = createRouter({
         { path: '', redirect: '/admin/instructors' },
         { path: 'instructors', name: 'admin-instructors', component: () => import('@/views/admin/InstructorManage.vue') },
         { path: 'courses', name: 'admin-courses', component: () => import('@/views/admin/CourseManage.vue') },
-        { path: 'categories', name: 'admin-categories', component: () => import('@/views/admin/CategoryManage.vue') }
+        { path: 'categories', name: 'admin-categories', component: () => import('@/views/admin/CategoryManage.vue') },
+        { path: 'banners', name: 'admin-banners', component: () => import('@/views/admin/BannerManage.vue') }
       ]
     }
   ]

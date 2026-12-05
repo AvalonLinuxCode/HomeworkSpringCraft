@@ -22,7 +22,7 @@
       <el-row :gutter="16">
         <el-col v-for="course in courses" :key="course.id" :xs="24" :sm="12" :md="8">
           <router-link :to="`/courses/${course.id}`" class="card-link">
-            <el-card shadow="hover" class="course-card">
+            <el-card class="course-card">
               <div class="cover">{{ course.title.slice(0, 1) }}</div>
               <h3 class="card-title">{{ course.title }}</h3>
               <p class="card-desc">{{ course.description || '暂无简介' }}</p>
@@ -80,57 +80,47 @@ onMounted(load)
 
 <style scoped>
 .crumb {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 .head {
   display: flex;
-  gap: 24px;
+  gap: 32px;
   align-items: flex-start;
 }
 .meta h1 {
-  margin: 0 0 6px;
-  font-size: 24px;
+  margin: 0 0 8px;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 900;
 }
+/* 职称 = 次级强调，赭色（与浏览主色区分，不用蓝色） */
 .title-text {
-  color: #409eff;
-  margin: 0 0 12px;
+  color: #b45700;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 16px;
 }
 .desc {
-  color: #606266;
+  color: #000000;
+  font-size: 18px;
+  line-height: 1.6;
   margin: 0;
 }
 .section {
-  margin-top: 24px;
+  margin-top: 128px;
 }
 .section-title {
-  font-size: 18px;
-  margin: 0 0 16px;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  margin: 0 0 32px;
 }
-.card-link {
-  display: block;
-  margin-bottom: 16px;
-}
+/* 课程卡共享模式来自 design-system.css */
 .card-title {
-  font-size: 15px;
-  margin: 0 0 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.card-desc {
-  color: #909399;
-  font-size: 13px;
-  margin: 0 0 10px;
-  min-height: 34px;
-}
-.card-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: #606266;
-}
-.price {
-  color: #f56c6c;
-  font-weight: 600;
 }
 </style>

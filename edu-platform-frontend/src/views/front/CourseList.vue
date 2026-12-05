@@ -18,7 +18,7 @@
     <el-row :gutter="16" v-loading="loading">
       <el-col v-for="course in records" :key="course.id" :xs="24" :sm="12" :md="8">
         <router-link :to="`/courses/${course.id}`" class="card-link">
-          <el-card shadow="hover" class="course-card">
+          <el-card class="course-card">
             <div class="cover">{{ course.title.slice(0, 1) }}</div>
             <h3 class="card-title">{{ course.title }}</h3>
             <p class="card-desc">{{ course.description || '暂无简介' }}</p>
@@ -89,54 +89,23 @@ onMounted(load)
 <style scoped>
 .head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 32px;
 }
 .head h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 900;
 }
-.card-link {
-  display: block;
-  margin-bottom: 16px;
-}
+/* 卡片共享模式（cover/title/desc/meta/price/inversion）来自 design-system.css */
 .course-card {
   height: 100%;
 }
-.cover {
-  height: 130px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40px;
-  color: #fff;
-  background: linear-gradient(135deg, #909399, #c0c4cc);
-  border-radius: 4px;
-  margin-bottom: 12px;
-}
-.card-title {
-  margin: 8px 0;
-  font-size: 16px;
-}
-.card-desc {
-  color: #909399;
-  font-size: 13px;
-  min-height: 36px;
-  margin: 0 0 8px;
-}
-.card-meta {
-  display: flex;
-  justify-content: space-between;
-  color: #606266;
-  font-size: 13px;
-}
-.price {
-  color: #f56c6c;
-  font-weight: 600;
-}
 .pager {
-  margin-top: 16px;
+  margin-top: 32px;
   justify-content: center;
 }
 </style>

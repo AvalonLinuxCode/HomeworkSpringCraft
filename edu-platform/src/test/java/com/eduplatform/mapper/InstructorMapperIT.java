@@ -28,7 +28,7 @@ class InstructorMapperIT extends AbstractMapperIT {
     @Test
     void schemaCreatesAllTablesAndEnumTypes() throws SQLException {
         assertThat(queryStrings("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"))
-                .containsExactlyInAnyOrder("users", "instructor", "category", "course", "orders");
+                .containsExactlyInAnyOrder("users", "instructor", "category", "course", "orders", "banner");
         assertThat(queryStrings("SELECT typname FROM pg_type WHERE typtype = 'e'"))
                 .containsExactlyInAnyOrder("user_role", "course_status", "order_status");
     }
@@ -85,15 +85,16 @@ class InstructorMapperIT extends AbstractMapperIT {
         assertThat(instructorMapper.count(null)).isEqualTo(2L);
         assertThat(instructorMapper.count("张")).isEqualTo(1L);
 
+        // 排序契约：ID 升序（后台列表从 1 开始），种子数据 张老师=1、李老师=2
         assertThat(instructorMapper.list(null, 10, 0))
                 .extracting(Instructor::getName)
-                .containsExactly("李老师", "张老师");
+                .containsExactly("张老师", "李老师");
         assertThat(instructorMapper.list("张", 10, 0))
                 .extracting(Instructor::getName)
                 .containsExactly("张老师");
         assertThat(instructorMapper.list(null, 1, 1))
                 .extracting(Instructor::getName)
-                .containsExactly("张老师");
+                .containsExactly("李老师");
     }
 
     private List<String> queryStrings(String sql) throws SQLException {

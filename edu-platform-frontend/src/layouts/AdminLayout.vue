@@ -1,8 +1,8 @@
 <template>
   <el-container class="admin-shell">
-    <el-aside width="220px" class="admin-aside">
+    <el-aside width="256px" class="admin-aside">
       <div class="brand">教育平台 · 后台</div>
-      <el-menu :default-active="activeMenu" router background-color="#1f2d3d" text-color="#bfcbd9" active-text-color="#409eff">
+      <el-menu :default-active="activeMenu" router class="admin-menu">
         <el-menu-item index="/admin/instructors">
           <el-icon><User /></el-icon>
           <span>讲师管理</span>
@@ -15,14 +15,18 @@
           <el-icon><Reading /></el-icon>
           <span>课程管理</span>
         </el-menu-item>
+        <el-menu-item index="/admin/banners">
+          <el-icon><Picture /></el-icon>
+          <span>轮播管理</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
-      <el-header class="admin-header">
+      <el-header class="admin-header" height="80px">
         <span class="title">在线教育平台 — 管理控制台</span>
-        <el-link href="/" target="_blank" type="primary">前往前台 ↗</el-link>
+        <el-link href="/" target="_blank">前往前台 ↗</el-link>
       </el-header>
-      <el-main>
+      <el-main class="admin-main">
         <router-view />
       </el-main>
     </el-container>
@@ -32,7 +36,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { User, Files, Reading } from '@element-plus/icons-vue'
+import { User, Files, Reading, Picture } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const activeMenu = computed(() => route.path)
@@ -41,27 +45,44 @@ const activeMenu = computed(() => route.path)
 <style scoped>
 .admin-shell {
   height: 100vh;
+  background: #ffffff;
 }
+/* 侧栏 = 本页唯一的黑反转区块（design.md Surfaces） */
 .admin-aside {
-  background: #1f2d3d;
-  color: #fff;
+  background: #000000;
+  color: #ffffff;
+  border-right: 2px solid #000000;
 }
 .brand {
-  height: 56px;
-  line-height: 56px;
-  text-align: center;
-  font-weight: 600;
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  height: 80px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+.admin-menu {
+  border: none;
 }
 .admin-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  padding: 0 32px;
+  background: #ffffff;
+  border-bottom: 2px solid #000000;
 }
 .title {
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  color: #000000;
+}
+.admin-main {
+  background: #ffffff;
+  padding: 32px;
 }
 </style>

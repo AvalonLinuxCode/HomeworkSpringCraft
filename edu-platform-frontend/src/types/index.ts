@@ -82,3 +82,20 @@ export interface CategoryDTO {
   parentId?: number | null
   sortOrder?: number | null
 }
+
+export interface BannerVO {
+  id: number
+  title: string
+  subtitle: string | null
+  linkUrl: string | null
+  sortOrder: number | null
+  enabled: boolean
+}
+
+export interface BannerDTO {
+  title: string
+  subtitle?: string | null
+  linkUrl?: string | null
+  sortOrder?: number | null
+  enabled?: boolean
+}

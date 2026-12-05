@@ -8,15 +8,15 @@
 
 **目的**：完成在线教育平台从需求分析到开发上线的全流程软件工程实践。
 
-**当前状态**：🟢 v0.2.1-SNAPSHOT — 讲师 / 课程 / 分类三服务与 Vue 3 前后端全部落地；单元 44/44、集成 25/25 全绿；审计 04 的 2 BLOCKER + 4 MAJOR + 7 MINOR + 5 NIT 已整改，复审轮又补了 3 MAJOR + 2 个新缺陷（后台课程详情端点缺失、未映射路径返回 500），处置见 `CodeLog/05` 第七节。
+**当前状态**：🟢 v0.3.0-SNAPSHOT — 讲师 / 课程 / 分类 / 轮播四服务与 Vue 3 前后端全部落地；前端已按 `design.md`「极简扁平」设计系统重构（全局令牌层 `src/styles/design-system.css` 覆盖 Element Plus `--el-*` 变量）；单元 59/59、集成 32/32 全绿；审计 04 的 2 BLOCKER + 4 MAJOR + 7 MINOR + 5 NIT 已整改，复审轮又补了 3 MAJOR + 2 个新缺陷（后台课程详情端点缺失、未映射路径返回 500），处置见 `CodeLog/05` 第七节。
 
 **核心功能**：
-- 后台：讲师管理、课程管理、分类管理
-- 前台：课程浏览、讲师浏览、课程搜索
+- 后台：讲师管理、课程管理、分类管理、轮播管理
+- 前台：课程浏览、讲师浏览、课程搜索、首页轮播（文案/跳转/启停后台可配）
 
 **技术栈**：Spring Boot 3.5.16 + MyBatis-Plus 3.5.12 + PostgreSQL 18.x（本地实例，127.0.0.1:5433） + Vue 3 + Element Plus + Vite 5
 
-**范围**：只实现了 InstructorService、CourseService、CategoryService 三条纵向切片。AuthService 需求明确排除，无认证。
+**范围**：实现了 InstructorService、CourseService、CategoryService、BannerService 四条纵向切片。AuthService 需求明确排除，无认证。
 
 ---
 
@@ -43,13 +43,15 @@ PostgreSQL (127.0.0.1:5433)
 - 开发期：Vite dev server (5173) 把 `/api` 代理到 `127.0.0.1:8080`（见 `vite.config.ts`），同源无跨域。
 - 生产：前端 `client.ts` 用相对路径 `baseURL:'/api'`，由后端或反代同域承接。
 
-### 三条纵向切片的数据流
+### 四条纵向切片的数据流
 
 ```
 InstructorController → InstructorService → InstructorMapper → PostgreSQL
 CourseController    → CourseService    → CourseMapper    → PostgreSQL
                          ↘ InstructorMapper（关联讲师）/ CategoryMapper（关联分类）
 CategoryController  → CategoryService  → CategoryMapper  → PostgreSQL
+BannerController    → BannerService    → BannerMapper    → PostgreSQL
+（admin/front 各一个 Controller，共用 Service；front 仅返回 enabled 行）
 ```
 
 课程搜索走 PostgreSQL 全文检索：`title` 用 `to_tsvector('simple', ...) @@ plainto_tsquery(...)`，`description` 用 `ILIKE '%kw%'` + `pg_trgm` GIN 索引（见 `CourseMapper.xml`）。
@@ -64,13 +66,13 @@ edu-platform/                     # 后端（Maven）
 │   ├── EduPlatformApplication.java   # 启动类，@MapperScan("com.eduplatform.mapper")
 │   ├── common/                       # Result, PageResult, 异常体系 + GlobalExceptionHandler
 │   ├── config/                       # WebConfig(CORS), OpenApiConfig
-│   ├── controller/admin/             # Course/Instructor/Category AdminController（/api/admin/*）
-│   ├── controller/front/             # Course/Instructor FrontController（/api/front/*）
+│   ├── controller/admin/             # Course/Instructor/Category/Banner AdminController（/api/admin/*）
+│   ├── controller/front/             # Course/Instructor/Banner FrontController（/api/front/*）
 │   ├── service/ + service/impl/      # 接口 + 实现（@Transactional）
 │   ├── mapper/ + mapper/handler/     # MyBatis-Plus Mapper + StringArrayTypeHandler(JSONB/数组)
-│   ├── entity/                       # Course, Instructor, Category（MyBatis-Plus 实体，非 JPA）
-│   ├── dto/                          # CourseDTO, InstructorDTO, CategoryDTO, CourseQuery, InstructorQuery
-│   └── vo/                           # CourseVO, CourseDetailVO, InstructorVO, CategoryVO
+│   ├── entity/                       # Course, Instructor, Category, Banner（MyBatis-Plus 实体，非 JPA）
+│   ├── dto/                          # CourseDTO, InstructorDTO, CategoryDTO, BannerDTO, CourseQuery, InstructorQuery
+│   └── vo/                           # CourseVO, CourseDetailVO, InstructorVO, CategoryVO, BannerVO
 ├── src/main/resources/
 │   ├── application.yml               # 数据源用 DB_URL/DB_USER/DB_PASSWORD 环境变量占位
 │   └── mapper/*.xml                  # 持久层契约（MyBatis XML）
@@ -79,20 +81,22 @@ edu-platform/                     # 后端（Maven）
 
 edu-platform-frontend/             # 前端（Vite + Vue 3 + TS + Element Plus + Pinia）
 └── src/
-    ├── api/                          # client.ts(axios 实例) + course/instructor/category.ts
-    ├── views/admin/                  # CourseManage, InstructorManage, CategoryManage
+    ├── api/                          # client.ts(axios 实例) + course/instructor/category/banner.ts
+    ├── styles/design-system.css      # 🔴 全局设计令牌 + Element Plus 变量覆盖层（规范见根目录 design.md，须在 EP css 之后导入）
+    ├── views/admin/                  # CourseManage, InstructorManage, CategoryManage, BannerManage
     ├── views/front/                  # Home, CourseList, CourseDetail, InstructorList, InstructorDetail
     ├── layouts/                      # AdminLayout, FrontLayout
     ├── router/index.ts               # 路由
-    ├── store/                        # Pinia 状态
     └── types/index.ts                # ApiResult 等类型
 
 docs/                              # 设计文档（唯一 DDL 在 Design_Description/schema.sql）
 ├── Document_Analysis.md              # 工程分析表
 ├── 客户需求.md / 交付清单.md / 实验报告.md
 ├── Design_Description/               # schema.sql + architecture_design.md + component_design.md
+├── Guidelines/                       # guide.md（部署指南）+ Linux-guide.md（未应用的提案）
 └── model_diagram/                    # use_case / architecture / class / sequence / ER 的 .svg
 
+design.md                          # 「极简扁平」设计系统规范（前端样式唯一事实来源）
 CodeLog/                           # 本地审计日志（gitignore，不入库）
 ```
 
@@ -212,9 +216,10 @@ public interface CourseMapper extends BaseMapper<Course> { ... }
 | `edu-platform/src/main/resources/application.yml` | 数据源(env 占位)、sql.init.mode=never、mapper-locations | 🔴 高 |
 | `edu-platform/src/main/resources/mapper/*.xml` | 持久层 SQL 契约 | 🔴 高 |
 | `edu-platform/pom.xml` | 构建/插件（antrun schema 拷贝、failsafe IT） | 🔴 高 |
+| `design.md` + `edu-platform-frontend/src/styles/design-system.css` | 前端样式规范与其实现层 | 🔴 高 |
 | `docs/Document_Analysis.md` | 工程分析表 | 🟡 中 |
 | `edu-platform-frontend/src/api/client.ts` | axios 实例，baseURL=/api，Result 解包 | 🟡 中 |
-| `start.bat` / `guide.md` | Windows 一键启动 / 本地部署指南 | 🟡 中 |
+| `start.bat` / `docs/Guidelines/guide.md` | Windows 一键启动 / 本地部署指南 | 🟡 中 |
 
 ---
 
@@ -245,9 +250,10 @@ public interface CourseMapper extends BaseMapper<Course> { ... }
 | **Ring A** 单元 | Service 业务规则、Controller 绑定语义、异常分支 | `mvn test` | 无 DB，Mockito / standalone MockMvc |
 | **Ring B** 集成 | Mapper + DDL，真实 SQL | `mvn verify` | 本地 PG 18 的 `edu_platform_test`，重放 schema.sql |
 
-- **Ring A**（`*Test.java`，Surefire）：`InstructorServiceImplTest`、`CourseServiceImplTest`、`CategoryServiceImplTest`（`@ExtendWith(MockitoExtension.class)` + `@Mock`/`@InjectMocks`）；`AdminQueryBindingTest`（standalone MockMvc，验证分页默认值、非法 status→400、超限 pageSize、404/500 映射）；`GlobalExceptionHandlerTest`（纯 new，验证异常→HTTP 状态映射）。**当前 44/44 全绿。**
-- **Ring B**（`*IT.java`，Failsafe 在 `verify` 阶段跑）：`CourseMapperIT`、`InstructorMapperIT`、`CategoryMapperIT` 等，连 `jdbc:postgresql://127.0.0.1:5433/edu_platform_test`，每用例重放 `schema.sql`。**当前 25/25 全绿。** 运行前先重建 jar（`mvn clean package -DskipTests`）再做运行时探针。
+- **Ring A**（`*Test.java`，Surefire）：`InstructorServiceImplTest`、`CourseServiceImplTest`、`CategoryServiceImplTest`、`BannerServiceImplTest`（`@ExtendWith(MockitoExtension.class)` + `@Mock`/`@InjectMocks`）；`AdminQueryBindingTest`（standalone MockMvc，验证分页默认值、非法 status→400、超限 pageSize、404/500 映射）；`GlobalExceptionHandlerTest`（纯 new，验证异常→HTTP 状态映射）。**当前 59/59 全绿。**
+- **Ring B**（`*IT.java`，Failsafe 在 `verify` 阶段跑）：`CourseMapperIT`、`InstructorMapperIT`、`CategoryMapperIT`、`BannerMapperIT` 等，连 `jdbc:postgresql://127.0.0.1:5433/edu_platform_test`，每用例重放 `schema.sql`。**当前 32/32 全绿。** 运行前先重建 jar（`mvn clean package -DskipTests`）再做运行时探针。
 - 无 jacoco 插件（当前未配覆盖率门禁）。
+- ⚠️ `InstructorMapperIT.schemaCreatesAllTablesAndEnumTypes` 断言 public schema 的**表清单**（现含 `banner`）——新增表后必须同步该断言，否则 Ring B 必红。
 
 ### 用例设计要点
 
@@ -262,9 +268,9 @@ public interface CourseMapper extends BaseMapper<Course> { ... }
 - `updateCourse` 存在 lost-update 窗口（无乐观锁）。
 - `/api/front/categories/tree` 未实现。
 - Swagger 注解不全（部分 Controller 缺 `@Operation`）。
-- `Linux-guide.md` 是**未应用的部署提案**：其提议的 `SPAConfig.java` 目前磁盘上不存在，`WebConfig.java` 只配了 CORS；采纳前先核对。
+- `docs/Guidelines/Linux-guide.md` 是**未应用的部署提案**：其提议的 `SPAConfig.java` 目前磁盘上不存在，`WebConfig.java` 只配了 CORS；采纳前先核对。
 - `CodeLog/` 为本地审计记录，已 gitignore，不入库。
 
 ---
 
-*基于四路并行代码勘察综合整理（core src / tests / configs-build / docs-scripts），对照当前磁盘实况校订。*
+*基于四路并行代码勘察综合整理（core src / tests / configs-build / docs-scripts），对照当前磁盘实况校订；v0.3.0 增补轮播切片与极简扁平设计系统。*

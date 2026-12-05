@@ -100,12 +100,12 @@ psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE edu_platfo
 
 ### 2.2 导入 DDL
 
-唯一事实来源：`docs/Design_Description/schema.sql`。
+唯一事实来源：`../Design_Description/schema.sql`。
 
 前置约束（违反会导致构建或权限失败）：
 
 - 必须以 **edu_user** 身份执行。若用 postgres 执行，表属主是 postgres，应用会报「对表 xxx 的权限不足」（见 FAQ #3）。
-- `pom.xml` 构建期会把 `docs/Design_Description/schema.sql` 拷进测试类路径，因此 **`docs/` 目录必须与 `edu-platform/` 保持同级**（默认克隆布局即满足）。若单独移动 `edu-platform/` 子目录，构建会因找不到 `schema.sql` 失败。
+- `pom.xml` 构建期会把 `../Design_Description/schema.sql` 拷进测试类路径，因此 **`docs/` 目录必须与 `edu-platform/` 保持同级**（默认克隆布局即满足）。若单独移动 `edu-platform/` 子目录，构建会因找不到 `schema.sql` 失败。
 
 ```cmd
 cd <PG_BIN>
@@ -249,7 +249,7 @@ start.bat
 | 4 | 端口被占用（8080/5173） | 端口冲突 | `netstat -ano \| findstr 8080` 查 PID → `taskkill /F /PID <pid>` |
 | 5 | 前端页面打开但数据为空 | 后端未启动，Vite 代理 5173→8080 失败 | 先起后端 |
 | 6 | 中文搜索命中不全 | 全文检索用 `simple` 分词器，中文整句视为一个 token | 换完整词或英文关键词搜索 |
-| 7 | 集成测试连不上数据库 | `edu_platform_test` 库不存在 | 单独跑 Ring B 前确认该库存在；连接参数见 `edu-platform/src/test/resources/application-it.yml`（`TEST_DB_URL` 等可覆盖） |
+| 7 | 集成测试连不上数据库 | `edu_platform_test` 库不存在 | 单独跑 Ring B 前确认该库存在；连接参数见 `../../edu-platform/src/test/resources/application-it.yml`（`TEST_DB_URL` 等可覆盖） |
 
 ---
 

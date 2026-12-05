@@ -6,6 +6,7 @@
 -- ============================================================
 
 -- 清理已有表（开发阶段使用，生产环境请移除）
+DROP TABLE IF EXISTS banner CASCADE;
 DROP TABLE IF EXISTS orders CASCADE;
 DROP TABLE IF EXISTS course CASCADE;
 DROP TABLE IF EXISTS category CASCADE;
@@ -146,6 +147,27 @@ CREATE INDEX idx_orders_status ON orders(status);
 CREATE INDEX idx_orders_no ON orders(order_no);
 
 -- ============================================================
+-- 首页轮播表 (banner)
+-- 后台可维护的首页 carousel 文案与跳转
+-- ============================================================
+CREATE TABLE banner (
+    id          BIGSERIAL PRIMARY KEY,
+    title       VARCHAR(100) NOT NULL,
+    subtitle    VARCHAR(200),
+    link_url    VARCHAR(255),           -- 站内相对路径（如 /courses），NULL 表示不可点击
+    sort_order  INT          DEFAULT 0,
+    enabled     BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at  TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMENT ON TABLE banner IS '首页轮播表（后台自定义）';
+COMMENT ON COLUMN banner.link_url IS '点击跳转的站内相对路径，NULL 为纯展示';
+
+CREATE INDEX idx_banner_sort ON banner(sort_order);
+CREATE INDEX idx_banner_enabled ON banner(enabled);
+
+-- ============================================================
 -- 外键约束补充（category 自引用）
 -- ============================================================
 ALTER TABLE category
@@ -178,6 +200,9 @@ CREATE TRIGGER update_course_updated_at BEFORE UPDATE ON course
 CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON orders
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+CREATE TRIGGER update_banner_updated_at BEFORE UPDATE ON banner
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- ============================================================
 -- 初始数据（可选）
 -- ============================================================
@@ -201,3 +226,9 @@ INSERT INTO instructor (name, title, description) VALUES
 INSERT INTO course (title, description, price, instructor_id, category_id, status, tags) VALUES
 ('Spring Boot 从入门到精通', '系统学习Spring Boot框架，掌握企业级开发', 99.99, 1, 3, 'published', ARRAY['Spring', 'Java', '后端']),
 ('Vue 3 实战教程', 'Vue 3 + Element Plus 构建后台管理系统', 69.99, 2, 1, 'published', ARRAY['Vue', '前端', 'Element Plus']);
+
+-- 首页轮播（原前端硬编码文案迁入，保持默认展示不变）
+INSERT INTO banner (title, subtitle, link_url, sort_order, enabled) VALUES
+('在线教育平台', '精选名师课程，随时随地学习', '/courses', 10, TRUE),
+('课程浏览', '按分类、讲师快速找到想要的课程', '/instructors', 20, TRUE),
+('后台管理', '讲师 / 分类 / 课程一站式维护', '/admin', 30, TRUE);

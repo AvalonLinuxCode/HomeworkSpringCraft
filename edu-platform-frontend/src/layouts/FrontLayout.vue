@@ -21,49 +21,72 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: #ffffff;
 }
 .front-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 60px;
+  height: 80px;
   padding: 0 32px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: #ffffff;
+  border-bottom: 2px solid #000000;
 }
 .logo {
-  font-size: 18px;
-  font-weight: 700;
-  color: #409eff;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: #000000;
 }
 .nav {
   display: flex;
   gap: 24px;
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 700;
 }
 .nav a {
-  color: #606266;
+  color: #000000;
+  padding: 8px 16px;
+  transition-property: background-color, color;
+  transition-duration: 200ms;
 }
-.nav a.active,
-.nav a:hover {
-  color: #409eff;
+/* hover / 当前页 = 前景背景直接反转，不用阴影 */
+.nav a:hover,
+.nav a.active {
+  background: #000000;
+  color: #ffffff;
 }
+.nav a:active {
+  background: #ff3366;
+  color: #ffffff;
+}
+/* 次级入口：赭色与浏览类链接区分（强调色各司其职）
+   选择器多一层 a，压过上面的 .nav a:hover 黑色反转 */
 .admin-link {
-  color: #909399 !important;
+  color: #b45700;
+}
+.nav a.admin-link:hover,
+.nav a.admin-link.active {
+  background: #b45700;
+  color: #ffffff;
 }
 .front-main {
   flex: 1;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 24px 32px;
+  padding: 64px 24px;
 }
+/* 页脚 = 前台页面的黑反转区块（design.md Surfaces：反转区块与页脚） */
 .front-footer {
+  padding: 32px;
   text-align: center;
-  padding: 16px;
-  color: #909399;
+  color: #ffffff;
   font-size: 12px;
-  border-top: 1px solid #e4e7ed;
-  background: #fff;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: #000000;
 }
 </style>

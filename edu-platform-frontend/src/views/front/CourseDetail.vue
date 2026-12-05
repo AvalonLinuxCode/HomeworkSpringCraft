@@ -75,65 +75,84 @@ onMounted(load)
 
 <style scoped>
 .crumb {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 .detail-head {
   display: flex;
-  gap: 24px;
+  gap: 32px;
 }
+/* 详情页封面：单色黑块、直角（无渐变） */
 .cover {
-  width: 220px;
-  height: 150px;
+  width: 224px;
+  height: 152px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 56px;
-  color: #fff;
-  background: linear-gradient(135deg, #909399, #c0c4cc);
-  border-radius: 6px;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #ffffff;
+  background: #000000;
 }
 .meta h1 {
   margin: 0 0 8px;
-  font-size: 24px;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 900;
 }
 .desc {
-  color: #606266;
-  margin: 0 0 12px;
+  color: #000000;
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 0 0 16px;
 }
 .tags {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .tag {
-  margin-right: 6px;
+  margin-right: 8px;
 }
 .info-grid {
   display: flex;
-  gap: 24px;
+  gap: 32px;
   flex-wrap: wrap;
-  color: #606266;
-  font-size: 14px;
+  color: #000000;
+  font-size: 16px;
+  line-height: 1.6;
 }
+/* 眉题标签：12/700/0.12em —— 层级靠字重，不靠灰色 */
 .label {
-  color: #909399;
+  display: block;
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .price {
-  color: #f56c6c;
-  font-weight: 700;
-  font-size: 18px;
+  font-size: 24px;
+  line-height: 1.2;
+  align-self: flex-end;
 }
 .section-title {
-  font-size: 16px;
-  margin: 0 0 12px;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  margin: 0 0 16px;
 }
 .details {
-  background: #f5f7fa;
-  padding: 16px;
-  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  padding: 32px;
   white-space: pre-wrap;
   word-break: break-all;
-  font-size: 13px;
-  color: #606266;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #000000;
   margin: 0;
 }
 </style>

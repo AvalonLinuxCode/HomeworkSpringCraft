@@ -46,7 +46,7 @@
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
       <el-table-column prop="price" label="价格" width="100">
-        <template #default="{ row }">¥ {{ row.price }}</template>
+        <template #default="{ row }"><span class="price">¥ {{ row.price }}</span></template>
       </el-table-column>
       <el-table-column prop="instructorName" label="讲师" width="120" />
       <el-table-column prop="categoryName" label="分类" width="120" />
@@ -377,10 +377,10 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .search-bar {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 .pager {
   margin-top: 16px;

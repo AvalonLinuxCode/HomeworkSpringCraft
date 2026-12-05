@@ -4,7 +4,7 @@
     <el-row :gutter="16">
       <el-col v-for="ins in instructors" :key="ins.id" :xs="24" :sm="12" :md="8">
         <router-link :to="`/instructors/${ins.id}`" class="card-link">
-          <el-card shadow="hover" class="ins-card">
+          <el-card class="ins-card">
             <el-avatar :size="64">{{ ins.name.slice(0, 1) }}</el-avatar>
             <h3>{{ ins.name }}</h3>
             <p class="title-text">{{ ins.title || '讲师' }}</p>
@@ -39,29 +39,32 @@ onMounted(async () => {
 
 <style scoped>
 .title {
-  font-size: 20px;
-  margin: 0 0 20px;
-}
-.card-link {
-  display: block;
-  margin-bottom: 16px;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 900;
+  margin: 0 0 32px;
 }
 .ins-card {
-  text-align: center;
   height: 100%;
 }
 .ins-card h3 {
-  margin: 10px 0 4px;
+  margin: 16px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
 }
+/* 职称 = 次级强调赭色 */
 .title-text {
-  color: #409eff;
-  font-size: 13px;
-  margin: 0 0 8px;
+  color: #b45700;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 16px;
 }
 .desc {
-  color: #909399;
-  font-size: 13px;
-  min-height: 36px;
+  color: #000000;
+  font-size: 14px;
+  line-height: 1.6;
   margin: 0;
 }
 </style>
