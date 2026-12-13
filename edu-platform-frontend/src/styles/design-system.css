@@ -1,9 +1,9 @@
 /* ============================================================================
-   极简扁平风 — 全局设计系统（design.md 的实现层）
+   企业简洁风 — 全局设计系统（color-design.md 的实现层，仅替换色值）
    必须排在 element-plus/dist/index.css 之后导入。
 
    三条硬规则贯穿全文：零阴影（环状描边除外，见注 1）、零渐变、统一直角。
-   文字永远是纯黑（反白区块内为纯白），层级只靠字重/字号/留白。
+   文字用深色 slate 900（反白区块内为纯白），次级文字用石板灰，层级只靠字重/字号/留白。
 
    注 1：Element Plus 的输入框/表格描边本身就是 `box-shadow: 0 0 0 Npx inset`
    环（无扩散无模糊，不构成高程阴影），保留该机制、只改颜色与宽度，
@@ -11,13 +11,13 @@
    ========================================================================== */
 
 :root {
-  /* ===== 1. design.md Quick Start 令牌（原样） ===== */
-  --color-black: #000000;
-  --color-white: #ffffff;
-  --color-signal-pink: #ff3366;
-  --color-mint: #00d4aa;
-  --color-yellow: #ffcc00;
-  --color-ochre: #b45700;
+  /* ===== 1. color-design.md Quick Start 令牌（企业简洁风，仅替换色值） ===== */
+  --color-black: #0f172a;      /* text / border / 反白区块 */
+  --color-white: #ffffff;      /* card / 反白区块填充 */
+  --color-signal-pink: #1e40af; /* corporate blue：主行动与按下态 */
+  --color-mint: #10b981;       /* confirm green：数据与成功 */
+  --color-yellow: #3b82f6;     /* action blue：高亮与选中 */
+  --color-ochre: #dc2626;      /* 警示：danger / error */
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
@@ -64,88 +64,89 @@
   --radius-buttons-pill: 999px;
 
   --surface-white: #ffffff;
-  --surface-black-block: #000000;
+  --surface-black-block: #0f172a;
+  --surface-canvas: #f8fafc;
 
   /* ===== 2. Element Plus :root 级令牌映射 ===== */
 
-  /* 主色 = 纯黑。light-* 全部给白/黑（无中间灰、无淡彩色），
-     dark-2 被 EP 用作“按下态”背景 → 信号粉。 */
-  --el-color-primary: #000000;
-  --el-color-primary-rgb: 0, 0, 0;
+  /* 主色 = 企业蓝。light-* 全部给白（无淡彩色），
+     dark-2 被 EP 用作“按下态”背景 → 更深的企业蓝。 */
+  --el-color-primary: #1e40af;
+  --el-color-primary-rgb: 30, 64, 175;
   --el-color-primary-light-3: #ffffff;
   --el-color-primary-light-5: #ffffff;
   --el-color-primary-light-7: #ffffff;
   --el-color-primary-light-8: #ffffff;
   --el-color-primary-light-9: #ffffff;
-  --el-color-primary-dark-2: #ff3366;
+  --el-color-primary-dark-2: #1e3a8a;
 
-  /* 数据/成功 = 薄荷青；不做背景，故 light-9 直接给白。dark-2（按下）= 粉 */
-  --el-color-success: #00d4aa;
-  --el-color-success-rgb: 0, 212, 170;
-  --el-color-success-light-3: #00d4aa;
+  /* 数据/成功 = 确认绿；不做背景，故 light-9 直接给白。dark-2（按下）= 深企业蓝 */
+  --el-color-success: #10b981;
+  --el-color-success-rgb: 16, 185, 129;
+  --el-color-success-light-3: #10b981;
   --el-color-success-light-5: #ffffff;
   --el-color-success-light-7: #ffffff;
   --el-color-success-light-8: #ffffff;
   --el-color-success-light-9: #ffffff;
-  --el-color-success-dark-2: #ff3366;
+  --el-color-success-dark-2: #1e3a8a;
 
-  /* 高亮 = 亮黄（黄块上永远是黑字） */
-  --el-color-warning: #ffcc00;
-  --el-color-warning-rgb: 255, 204, 0;
-  --el-color-warning-light-3: #ffcc00;
+  /* 高亮 = 行动蓝（蓝块上永远是白字） */
+  --el-color-warning: #3b82f6;
+  --el-color-warning-rgb: 59, 130, 246;
+  --el-color-warning-light-3: #3b82f6;
   --el-color-warning-light-5: #ffffff;
   --el-color-warning-light-7: #ffffff;
   --el-color-warning-light-8: #ffffff;
   --el-color-warning-light-9: #ffffff;
-  --el-color-warning-dark-2: #ff3366;
+  --el-color-warning-dark-2: #1e3a8a;
 
-  /* 警示/次级强调 = 赭石 */
-  --el-color-danger: #b45700;
-  --el-color-danger-rgb: 180, 87, 0;
-  --el-color-danger-light-3: #b45700;
+  /* 警示 = 危险红 */
+  --el-color-danger: #dc2626;
+  --el-color-danger-rgb: 220, 38, 38;
+  --el-color-danger-light-3: #dc2626;
   --el-color-danger-light-5: #ffffff;
   --el-color-danger-light-7: #ffffff;
   --el-color-danger-light-8: #ffffff;
   --el-color-danger-light-9: #ffffff;
-  --el-color-danger-dark-2: #ff3366;
-  --el-color-error: #b45700;
-  --el-color-error-rgb: 180, 87, 0;
-  --el-color-error-light-3: #b45700;
+  --el-color-danger-dark-2: #1e3a8a;
+  --el-color-error: #dc2626;
+  --el-color-error-rgb: 220, 38, 38;
+  --el-color-error-light-3: #dc2626;
   --el-color-error-light-5: #ffffff;
   --el-color-error-light-7: #ffffff;
   --el-color-error-light-8: #ffffff;
   --el-color-error-light-9: #ffffff;
-  --el-color-error-dark-2: #ff3366;
+  --el-color-error-dark-2: #1e3a8a;
 
-  --el-color-info: #000000;
-  --el-color-info-rgb: 0, 0, 0;
+  --el-color-info: #0f172a;
+  --el-color-info-rgb: 15, 23, 42;
   --el-color-info-light-3: #ffffff;
   --el-color-info-light-5: #ffffff;
   --el-color-info-light-7: #ffffff;
   --el-color-info-light-8: #ffffff;
   --el-color-info-light-9: #ffffff;
-  --el-color-info-dark-2: #ff3366;
+  --el-color-info-dark-2: #1e3a8a;
 
-  /* 表面：只有白。黑区块由组件规则/页面局部给出 */
+  /* 表面：画布浅灰蓝，组件/弹层白。深色区块由组件规则/页面局部给出 */
   --el-bg-color: #ffffff;
-  --el-bg-color-page: #ffffff;
+  --el-bg-color-page: #f8fafc;
   --el-bg-color-overlay: #ffffff;
 
-  /* 文字：一律纯黑，禁止灰色层级 */
-  --el-text-color-primary: #000000;
-  --el-text-color-regular: #000000;
-  --el-text-color-secondary: #000000;
-  --el-text-color-placeholder: #000000;
-  --el-text-color-disabled: #000000;
+  /* 文字：主文 slate 900，次级/占位石板灰 */
+  --el-text-color-primary: #0f172a;
+  --el-text-color-regular: #0f172a;
+  --el-text-color-secondary: #64748b;
+  --el-text-color-placeholder: #64748b;
+  --el-text-color-disabled: #64748b;
 
-  /* 描边：一律纯黑 */
-  --el-border-color: #000000;
-  --el-border-color-light: #000000;
-  --el-border-color-lighter: #000000;
-  --el-border-color-extra-light: #000000;
-  --el-border-color-dark: #000000;
-  --el-border-color-darker: #000000;
-  --el-border-color-hover: #000000;
+  /* 描边：一律 slate 900 */
+  --el-border-color: #0f172a;
+  --el-border-color-light: #0f172a;
+  --el-border-color-lighter: #0f172a;
+  --el-border-color-extra-light: #0f172a;
+  --el-border-color-dark: #0f172a;
+  --el-border-color-darker: #0f172a;
+  --el-border-color-hover: #0f172a;
 
   /* 圆角：全部直角（pill 仅在 .btn-pill 工具类里显式使用） */
   --el-border-radius-base: 0;
@@ -170,14 +171,14 @@
 
   /* 禁用态：保持可读（≥50% 对比语义） */
   --el-disabled-bg-color: #ffffff;
-  --el-disabled-text-color: #000000;
-  --el-disabled-border-color: #000000;
+  --el-disabled-text-color: #0f172a;
+  --el-disabled-border-color: #0f172a;
 
   --el-font-family: var(--font-sans);
 
   /* 弹窗遮罩恰好 50% —— 不低于规则下限 */
-  --el-mask-color: rgba(0, 0, 0, 0.5);
-  --el-mask-color-extra-light: rgba(0, 0, 0, 0.5);
+  --el-mask-color: rgba(15, 23, 42, 0.5);
+  --el-mask-color-extra-light: rgba(15, 23, 42, 0.5);
 }
 
 /* ============================================================================
@@ -185,7 +186,7 @@
    ========================================================================== */
 html,
 body {
-  background: var(--color-white);
+  background: var(--surface-canvas);
   color: var(--color-black);
   font-family: var(--font-sans);
 }
@@ -219,7 +220,7 @@ h4, h5, h6 {
 
 ::selection {
   background: var(--color-yellow);
-  color: var(--color-black);
+  color: var(--color-white);
 }
 
 :focus-visible {
@@ -277,14 +278,14 @@ h4, h5, h6 {
 }
 .accent-label--highlight {
   background: var(--color-yellow);
-  color: var(--color-black);
+  color: var(--color-white);
 }
 .accent-label--data {
   background: var(--color-mint);
   color: var(--color-white);
 }
 
-/* 扁平卡：白底 2px 黑描边 直角 32px 内边距 无阴影 */
+/* 扁平卡：白底 2px slate 900 描边 直角 32px 内边距 无阴影 */
 .flat-card {
   background: var(--color-white);
   border: 2px solid var(--color-black);
@@ -295,16 +296,16 @@ h4, h5, h6 {
   transition-duration: 200ms;
   transition-timing-function: ease;
 }
-/* 仅可点击的内容卡加 -invert 才做整体反转（表单容器卡不反转） */
+/* 仅可点击的内容卡加 -invert 才做整体提亮（表单容器卡不提亮） */
 .flat-card--invert:hover,
 .flat-card--invert a:hover {
-  background: var(--color-black);
-  color: var(--color-white);
+  background: #f1f5f9;
+  color: var(--color-black);
 }
 .flat-card--invert:hover .card-desc,
 .flat-card--invert:hover .card-meta,
 .flat-card--invert:hover p {
-  color: var(--color-white);
+  color: var(--color-black);
 }
 
 /* 数据数字（价格/统计）：薄荷青、加粗 */
@@ -314,7 +315,7 @@ h4, h5, h6 {
   font-weight: var(--font-weight-bold);
 }
 
-/* ---- 卡片网格（课程/讲师卡共享模式：可点击卡整体反转，纯 CSS 无位移） ---- */
+/* ---- 卡片网格（课程/讲师卡共享模式：hover 提亮底色，纯 CSS 无位移） ---- */
 .card-link {
   display: block;
   margin-bottom: var(--spacing-16);
@@ -325,35 +326,25 @@ h4, h5, h6 {
   transition-duration: 200ms;
 }
 .card-link:hover .el-card {
-  background-color: var(--color-black);
-  color: var(--color-white);
+  background-color: #f1f5f9;
+  color: var(--color-black);
 }
 .card-link:hover .el-card .card-title,
 .card-link:hover .el-card .card-desc,
-.card-link:hover .el-card .card-meta,
-.card-link:hover .el-card .card-meta .price {
-  color: var(--color-white);
-}
-.card-link:hover .el-card .price {
-  color: var(--color-white);
-}
-/* 按下 = 一次性信号粉反馈 */
-.card-link:active .el-card {
-  background-color: var(--color-signal-pink);
-  border-color: var(--color-signal-pink);
-  color: var(--color-white);
-}
-/* 反转时封面/头像同步反转，保持对比 */
-.card-link:hover .cover {
-  background-color: var(--color-white);
+.card-link:hover .el-card .card-meta {
   color: var(--color-black);
 }
-.card-link:hover .el-avatar {
-  background-color: var(--color-white);
+.card-link:hover .el-card .price {
+  color: var(--color-mint);
+}
+/* 按下 = 浅色加深反馈 */
+.card-link:active .el-card {
+  background-color: #e2e8f0;
+  border-color: var(--color-black);
   color: var(--color-black);
 }
 
-/* 封面：单色黑块、直角、强对比（design.md Imagery） */
+/* 封面：单色浅块、直角、深字（color-design.md Imagery） */
 .cover {
   height: 130px;
   display: flex;
@@ -362,8 +353,8 @@ h4, h5, h6 {
   font-size: var(--text-heading-lg);
   font-weight: var(--font-weight-black);
   line-height: var(--leading-heading-lg);
-  color: var(--color-white);
-  background: var(--color-black);
+  color: var(--color-black);
+  background: #e2e8f0;
   margin-bottom: var(--spacing-16);
   transition-property: background-color, color;
   transition-duration: 200ms;
@@ -439,7 +430,7 @@ h4, h5, h6 {
   --el-button-active-color: var(--color-signal-pink);
   --el-button-hover-link-text-color: var(--color-black);
 }
-/* 危险动作：赭石是"警示"色 —— 白底赭字赭边，hover 反转为赭底白字 */
+/* 危险动作：危险红是"警示"色 —— 白底红字红边，hover 反转为红底白字 */
 .el-button--danger {
   --el-button-text-color: var(--color-ochre);
   --el-button-bg-color: var(--color-white);
@@ -530,15 +521,15 @@ h4, h5, h6 {
   border-bottom: 2px solid var(--color-black);
 }
 
-/* ---- Table：外框 2px（注 1）；表头黑块反白；行 hover 反转 ---- */
+/* ---- Table：外框 2px（注 1）；表头黑块反白；行 hover / 选中只铺浅底，不做颜色翻转 ---- */
 .el-table {
   --el-table-border: 1px solid var(--color-black);
   --el-table-border-color: var(--color-black);
   --el-table-text-color: var(--color-black);
   --el-table-header-text-color: var(--color-white);
   --el-table-header-bg-color: var(--color-black);
-  --el-table-row-hover-bg-color: var(--color-black);
-  --el-table-current-row-bg-color: var(--color-black);
+  --el-table-row-hover-bg-color: #f1f5f9;
+  --el-table-current-row-bg-color: #f5f4f2;
   --el-table-bg-color: var(--color-white);
   --el-table-tr-bg-color: var(--color-white);
   --el-table-expanded-cell-bg-color: var(--color-white);
@@ -550,37 +541,18 @@ h4, h5, h6 {
   font-weight: var(--font-weight-bold);
 }
 .el-table__body tr:hover > td.el-table__cell,
-.el-table__body tr.hover-row > td.el-table__cell,
+.el-table__body tr.hover-row > td.el-table__cell {
+  background-color: #f1f5f9 !important;
+  color: var(--color-black) !important;
+}
+/* 选中行：浅灰底与深色表头明确区分，文字保持深色 */
 .el-table__body tr.current-row > td.el-table__cell {
-  background-color: var(--color-black) !important;
-  color: var(--color-white) !important;
+  background-color: #f5f4f2 !important;
+  color: var(--color-black) !important;
 }
 .el-table__body tr:hover > td.el-table__cell .cell,
 .el-table__body tr.current-row > td.el-table__cell .cell {
-  color: var(--color-white);
-}
-/* 反转行内的控件同步反转，避免黑底黑字 */
-.el-table__body tr:hover > td.el-table__cell .el-button,
-.el-table__body tr.current-row > td.el-table__cell .el-button {
-  color: var(--color-white);
-}
-.el-table__body tr:hover > td.el-table__cell .el-button:active,
-.el-table__body tr:hover > td.el-table__cell .el-link:active {
-  color: var(--color-signal-pink);
-}
-.el-table__body tr:hover > td.el-table__cell .el-tag--primary,
-.el-table__body tr.current-row > td.el-table__cell .el-tag--primary {
-  background-color: var(--color-white);
   color: var(--color-black);
-}
-.el-table__body tr:hover > td.el-table__cell .el-link,
-.el-table__body tr.current-row > td.el-table__cell .el-link {
-  color: var(--color-white);
-}
-/* 树形展开箭头自带 color 声明（0,1,0），会盖过 .cell 继承的白色 —— 显式反白 */
-.el-table__body tr:hover > td.el-table__cell .el-table__expand-icon,
-.el-table__body tr.current-row > td.el-table__cell .el-table__expand-icon {
-  color: var(--color-white);
 }
 .el-table__expand-icon {
   color: var(--color-black);
@@ -597,14 +569,14 @@ h4, h5, h6 {
   border-left-color: var(--color-black);
 }
 
-/* ---- Menu（后台侧栏 = 黑区块）：文字白，hover/active 反转为白底黑字 ---- */
+/* ---- Menu（后台侧栏 = 浅灰块）：文字深色，hover / active 同用加深底色，不做颜色翻转 ---- */
 .el-menu {
-  --el-menu-bg-color: var(--color-black);
-  --el-menu-text-color: var(--color-white);
-  --el-menu-hover-bg-color: var(--color-white);
+  --el-menu-bg-color: #c7c2bf;
+  --el-menu-text-color: var(--color-black);
+  --el-menu-hover-bg-color: #b9b3af;
   --el-menu-hover-text-color: var(--color-black);
   --el-menu-active-color: var(--color-black);
-  --el-menu-item-hover-fill: var(--color-white);
+  --el-menu-item-hover-fill: #b9b3af;
   --el-menu-border-color: var(--color-black);
   border-right: none;
 }
@@ -614,26 +586,31 @@ h4, h5, h6 {
   font-weight: var(--font-weight-bold);
 }
 .el-menu-item.is-active {
-  background-color: var(--color-white);
+  background-color: #b9b3af;
   color: var(--color-black);
 }
 .el-menu-item:hover,
 .el-sub-menu__title:hover {
-  background-color: var(--color-white) !important;
+  background-color: #b9b3af !important;
+  color: var(--color-black) !important;
+}
+.el-menu-item.is-active:hover,
+.el-sub-menu__title.is-active:hover {
+  background-color: #b9b3af !important;
   color: var(--color-black) !important;
 }
 .el-menu--popup {
   --el-menu-bg-color: var(--color-white);
   --el-menu-text-color: var(--color-black);
-  --el-menu-hover-bg-color: var(--color-black);
-  --el-menu-hover-text-color: var(--color-white);
+  --el-menu-hover-bg-color: #f1f5f9;
+  --el-menu-hover-text-color: var(--color-black);
   border: 2px solid var(--color-black);
   border-radius: 0;
   box-shadow: none;
 }
 .el-menu--popup .el-menu-item.is-active {
-  background-color: var(--color-black);
-  color: var(--color-white);
+  background-color: #b9b3af;
+  color: var(--color-black);
 }
 
 /* ---- Input / Textarea / Select：2px 黑环（注 1）、直角、占位符黑 ---- */
@@ -884,10 +861,10 @@ h4, h5, h6 {
 .el-tag--warning.el-tag--dark,
 .el-tag--warning.el-tag--plain {
   --el-tag-bg-color: var(--color-yellow);
-  --el-tag-text-color: var(--color-black);
+  --el-tag-text-color: var(--color-white);
   --el-tag-border-color: var(--color-yellow);
   background-color: var(--color-yellow);
-  color: var(--color-black);
+  color: var(--color-white);
 }
 .el-tag--danger,
 .el-tag--danger.el-tag--light,
@@ -953,13 +930,13 @@ h4, h5, h6 {
   --el-empty-fill-color-0: #ffffff;
   --el-empty-fill-color-1: #ffffff;
   --el-empty-fill-color-2: #ffffff;
-  --el-empty-fill-color-3: #000000;
-  --el-empty-fill-color-4: #000000;
-  --el-empty-fill-color-5: #000000;
-  --el-empty-fill-color-6: #000000;
-  --el-empty-fill-color-7: #000000;
-  --el-empty-fill-color-8: #000000;
-  --el-empty-fill-color-9: #000000;
+  --el-empty-fill-color-3: #0f172a;
+  --el-empty-fill-color-4: #0f172a;
+  --el-empty-fill-color-5: #0f172a;
+  --el-empty-fill-color-6: #0f172a;
+  --el-empty-fill-color-7: #0f172a;
+  --el-empty-fill-color-8: #0f172a;
+  --el-empty-fill-color-9: #0f172a;
   --el-empty-description-margin-top: var(--spacing-16);
 }
 .el-empty__description p {
@@ -978,8 +955,8 @@ h4, h5, h6 {
 }
 .el-avatar {
   --el-avatar-border-radius: 0;
-  --el-avatar-bg-color: var(--color-black);
-  --el-avatar-text-color: var(--color-white);
+  --el-avatar-bg-color: #e2e8f0;
+  --el-avatar-text-color: var(--color-black);
   border-radius: 0 !important;
   font-weight: var(--font-weight-black);
 }
@@ -1038,32 +1015,32 @@ h4, h5, h6 {
   box-shadow: inset 0 0 0 2px var(--color-black);
 }
 
-/* ---- Carousel（首页轮播：幻灯片是黑块，控件必须反白才可见）---- */
+/* ---- Carousel（首页轮播：幻灯片是浅色块，控件用浅底深字）---- */
 .el-carousel__arrow {
   background-color: var(--color-white);
   color: var(--color-black);
   border-radius: 0;
-  border: 2px solid var(--color-white);
-  transition-property: background-color, color;
+  border: 2px solid var(--color-black);
+  transition-property: background-color, color, border-color;
   transition-duration: 200ms;
 }
 .el-carousel__arrow:hover {
-  background-color: var(--color-black);
-  color: var(--color-white);
-  border-color: var(--color-white);
+  background-color: #e2e8f0;
+  color: var(--color-black);
+  border-color: var(--color-black);
 }
 .el-carousel__arrow:active {
-  background-color: var(--color-signal-pink);
-  border-color: var(--color-signal-pink);
-  color: var(--color-white);
+  background-color: #cbd5e1;
+  border-color: var(--color-black);
+  color: var(--color-black);
 }
 .el-carousel__indicator .el-carousel__button {
-  background-color: var(--color-white);
+  background-color: #64748b;
   border-radius: 0;
-  opacity: 0.5;
+  opacity: 0.4;
 }
 .el-carousel__indicator.is-active .el-carousel__button {
-  background-color: var(--color-yellow);
+  background-color: var(--color-signal-pink);
   opacity: 1;
 }
 

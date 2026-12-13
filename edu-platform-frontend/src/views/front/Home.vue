@@ -91,11 +91,11 @@ onMounted(async () => {
 <style scoped>
 .hero {
   border-radius: 0;
-  border: 2px solid #000000;
+  border: 2px solid #0f172a;
   overflow: hidden;
   margin-bottom: 128px;
 }
-/* 首页 banner = 黑反转区块（每页不超过两次） */
+/* 首页 banner = 浅色区块 */
 .hero-slide {
   height: 100%;
   display: flex;
@@ -103,8 +103,8 @@ onMounted(async () => {
   justify-content: center;
   align-items: flex-start;
   padding: 0 64px;
-  color: #ffffff;
-  background: #000000;
+  color: #0f172a;
+  background: #e2e8f0;
 }
 .hero-slide h1 {
   font-size: 64px;
@@ -138,7 +138,7 @@ onMounted(async () => {
   font-weight: 900;
 }
 .more {
-  color: #000000;
+  color: #0f172a;
   font-size: 14px;
   font-weight: 700;
   transition-property: color;
@@ -148,7 +148,7 @@ onMounted(async () => {
   text-decoration: underline;
 }
 .more:active {
-  color: #ff3366;
+  color: #1e40af;
 }
 .course-card {
   height: 100%;

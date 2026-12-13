@@ -30,14 +30,14 @@
   height: 80px;
   padding: 0 32px;
   background: #ffffff;
-  border-bottom: 2px solid #000000;
+  border-bottom: 2px solid #0f172a;
 }
 .logo {
   font-size: 24px;
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.01em;
-  color: #000000;
+  color: #0f172a;
 }
 .nav {
   display: flex;
@@ -46,7 +46,7 @@
   font-weight: 700;
 }
 .nav a {
-  color: #000000;
+  color: #0f172a;
   padding: 8px 16px;
   transition-property: background-color, color;
   transition-duration: 200ms;
@@ -54,21 +54,21 @@
 /* hover / 当前页 = 前景背景直接反转，不用阴影 */
 .nav a:hover,
 .nav a.active {
-  background: #000000;
+  background: #0f172a;
   color: #ffffff;
 }
 .nav a:active {
-  background: #ff3366;
+  background: #1e40af;
   color: #ffffff;
 }
-/* 次级入口：赭色与浏览类链接区分（强调色各司其职）
-   选择器多一层 a，压过上面的 .nav a:hover 黑色反转 */
+/* 次级入口：提示紫与浏览类链接区分（强调色各司其职）
+   选择器多一层 a，压过上面的 .nav a:hover 深色反转 */
 .admin-link {
-  color: #b45700;
+  color: #c559f0;
 }
 .nav a.admin-link:hover,
 .nav a.admin-link.active {
-  background: #b45700;
+  background: #c559f0;
   color: #ffffff;
 }
 .front-main {
@@ -78,7 +78,7 @@
   margin: 0 auto;
   padding: 64px 24px;
 }
-/* 页脚 = 前台页面的黑反转区块（design.md Surfaces：反转区块与页脚） */
+/* 页脚 = 前台页面的深色反转区块（color-design.md Surfaces：反转区块与页脚） */
 .front-footer {
   padding: 32px;
   text-align: center;
@@ -87,6 +87,6 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: #000000;
+  background: #0f172a;
 }
 </style>

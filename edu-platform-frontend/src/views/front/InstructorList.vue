@@ -56,13 +56,13 @@ onMounted(async () => {
 }
 /* 职称 = 次级强调赭色 */
 .title-text {
-  color: #b45700;
+  color: #c559f0;
   font-size: 14px;
   font-weight: 700;
   margin: 0 0 16px;
 }
 .desc {
-  color: #000000;
+  color: #0f172a;
   font-size: 14px;
   line-height: 1.6;
   margin: 0;

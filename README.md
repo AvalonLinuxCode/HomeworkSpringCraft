@@ -23,14 +23,14 @@
 
 已落地垂直切片：**InstructorService、CourseService、CategoryService、BannerService**（不含认证，需求明确排除）。
 
-界面遵循「极简扁平」设计系统（规范见 [design.md](design.md)）：纯黑白结构 + 四支强调色各司其职、零阴影零渐变、hover 反转、统一直角，通过全局令牌层（`src/styles/design-system.css`）覆盖 Element Plus 主题实现。
+界面遵循「企业简洁风」设计系统（规范见 [design.md](design.md)，色板参考见 [color-design.md](color-design.md)）：浅灰蓝画布 + 单一企业蓝 + 白卡深描边、零阴影零渐变、hover 只提亮不反转（按钮与前台导航除外）、统一直角，通过全局令牌层（`src/styles/design-system.css`）覆盖 Element Plus 主题实现。
 
 ## 🧱 技术栈
 
 | 层 | 技术 |
 |----|------|
 | 前端 | Vue 3 · Vite · Element Plus · Pinia · TypeScript |
-| 设计系统 | 极简扁平风（design.md）：CSS 自定义属性令牌 + Element Plus `--el-*` 变量覆盖 |
+| 设计系统 | 企业简洁风（design.md）：CSS 自定义属性令牌 + Element Plus `--el-*` 变量覆盖 |
 | Web/业务 | Spring Boot 3.5 · 统一 `Result` 封装 · springdoc-openapi（Swagger UI） |
 | 持久层 | MyBatis-Plus 3.5 · PostgreSQL 18（全文检索） |
 | 测试 | JUnit 5 + Mockito（Ring A 单元）· Spring Boot Test + 真实 PostgreSQL（Ring B 集成） |
@@ -50,7 +50,7 @@
 ├── edu-platform-frontend/     # 前端（Vite + Vue 3）
 │   └── src/{api,layouts,router,styles,types,views/admin,views/front}/
 ├── docs/                      # 需求 / 设计 / UML 模型图 / 实验报告 / 交付清单 / 部署指南
-├── design.md                  # 极简扁平设计系统规范（前端样式的唯一事实来源）
+├── design.md                  # 企业简洁风设计系统规范（前端样式的唯一事实来源）
 └── start.bat                  # Windows 一键启动前后端
 ```
 
@@ -129,7 +129,7 @@ mvn verify    :: Ring A + Ring B 集成测试（32 个，连本机 edu_platform_
 | [docs/客户需求.md](docs/客户需求.md) | 原始需求 |
 | [docs/Document_Analysis.md](docs/Document_Analysis.md) | 工程分析表 |
 | [docs/Design_Description/](docs/Design_Description/) | 体系结构 / 构件设计 / `schema.sql`（DDL 唯一事实来源） |
-| [design.md](design.md) | 极简扁平设计系统规范（前端样式唯一事实来源） |
+| [design.md](design.md) | 企业简洁风设计系统规范（前端样式唯一事实来源） |
 | [docs/model_diagram/](docs/model_diagram/) | 用例图 / 架构图 / E-R 图 / 时序图 / 类图（SVG） |
 | [docs/实验报告.md](docs/实验报告.md) · [docs/交付清单.md](docs/交付清单.md) | 实验报告与交付物清单 |
 | [guide.md](docs/Guidelines/guide.md) | 环境安装、数据库准备、启动/停止、常见问题 |

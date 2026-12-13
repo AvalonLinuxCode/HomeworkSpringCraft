@@ -13,8 +13,8 @@ body,
   padding: 0;
   height: 100%;
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
-  color: #000000;
-  background: #ffffff;
+  color: #0f172a;
+  background: #f8fafc;
 }
 a {
   color: inherit;

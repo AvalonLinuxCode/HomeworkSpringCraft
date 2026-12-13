@@ -96,7 +96,7 @@ docs/                              # 设计文档（唯一 DDL 在 Design_Descri
 ├── Guidelines/                       # guide.md（部署指南）+ Linux-guide.md（未应用的提案）
 └── model_diagram/                    # use_case / architecture / class / sequence / ER 的 .svg
 
-design.md                          # 「极简扁平」设计系统规范（前端样式唯一事实来源）
+design.md                          # 「企业简洁风」设计系统规范（前端样式唯一事实来源）
 CodeLog/                           # 本地审计日志（gitignore，不入库）
 ```
 

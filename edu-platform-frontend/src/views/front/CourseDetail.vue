@@ -81,7 +81,7 @@ onMounted(load)
   display: flex;
   gap: 32px;
 }
-/* 详情页封面：单色黑块、直角（无渐变） */
+/* 详情页封面：单色浅块、直角（无渐变） */
 .cover {
   width: 224px;
   height: 152px;
@@ -92,8 +92,8 @@ onMounted(load)
   font-size: 64px;
   font-weight: 900;
   line-height: 1.05;
-  color: #ffffff;
-  background: #000000;
+  color: #0f172a;
+  background: #e2e8f0;
 }
 .meta h1 {
   margin: 0 0 8px;
@@ -103,7 +103,7 @@ onMounted(load)
   font-weight: 900;
 }
 .desc {
-  color: #000000;
+  color: #0f172a;
   font-size: 18px;
   line-height: 1.6;
   margin: 0 0 16px;
@@ -118,14 +118,14 @@ onMounted(load)
   display: flex;
   gap: 32px;
   flex-wrap: wrap;
-  color: #000000;
+  color: #0f172a;
   font-size: 16px;
   line-height: 1.6;
 }
 /* 眉题标签：12/700/0.12em —— 层级靠字重，不靠灰色 */
 .label {
   display: block;
-  color: #000000;
+  color: #0f172a;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
@@ -146,13 +146,13 @@ onMounted(load)
 }
 .details {
   background: #ffffff;
-  border: 2px solid #000000;
+  border: 2px solid #0f172a;
   padding: 32px;
   white-space: pre-wrap;
   word-break: break-all;
   font-size: 14px;
   line-height: 1.6;
-  color: #000000;
+  color: #0f172a;
   margin: 0;
 }
 </style>
