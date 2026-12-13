@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eduplatform.mapper.StudentMapper">
+
+    <!-- 学生列表/详情出参：record 构造器映射，顺序必须与 StudentVO 组件顺序一致 -->
+    <resultMap id="studentVoMap" type="com.eduplatform.vo.StudentVO">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="student_no" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="gender" javaType="java.lang.String"/>
+            <arg column="class_id" javaType="java.lang.Long"/>
+            <arg column="class_name" javaType="java.lang.String"/>
+            <arg column="enrollment_year" javaType="java.lang.Integer"/>
+            <arg column="phone" javaType="java.lang.String"/>
+            <arg column="total_credits" javaType="java.math.BigDecimal"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 学生个人中心出参：聚合列由 SQL 下推 -->
+    <resultMap id="studentProfileMap" type="com.eduplatform.vo.StudentProfileVO">
+        <constructor>
+            <idArg column="student_id" javaType="java.lang.Long"/>
+            <arg column="student_no" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="gender" javaType="java.lang.String"/>
+            <arg column="class_name" javaType="java.lang.String"/>
+            <arg column="enrollment_year" javaType="java.lang.Integer"/>
+            <arg column="phone" javaType="java.lang.String"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="total_credits" javaType="java.math.BigDecimal"/>
+            <arg column="enrolled_count" javaType="java.lang.Long"/>
+            <arg column="completed_count" javaType="java.lang.Long"/>
+            <arg column="avg_score" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="studentColumns">
+        s.id, s.user_id, s.student_no, s.name, s.gender, s.class_id,
+        ac.name AS class_name, s.enrollment_year, s.phone, s.total_credits,
+        u.username, u.email, s.created_at
+    </sql>
+
+    <sql id="studentJoins">
+        LEFT JOIN admin_class ac ON ac.id = s.class_id
+        LEFT JOIN users u ON u.id = s.user_id
+    </sql>
+
+    <sql id="studentFilters">
+        <if test="keyword != null">
+            AND (
+                s.name ILIKE CONCAT('%', #{keyword}, '%')
+                OR s.student_no ILIKE CONCAT('%', #{keyword}, '%')
+                OR u.username ILIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        <if test="classId != null">
+            AND s.class_id = #{classId}
+        </if>
+        <if test="enrollmentYear != null">
+            AND s.enrollment_year = #{enrollmentYear}
+        </if>
+    </sql>
+
+    <select id="selectStudents" resultMap="studentVoMap">
+        SELECT <include refid="studentColumns"/>
+        FROM student s
+        <include refid="studentJoins"/>
+        <where>
+            <include refid="studentFilters"/>
+        </where>
+        ORDER BY s.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countStudents" resultType="long">
+        SELECT COUNT(*)
+        FROM student s
+        <include refid="studentJoins"/>
+        <where>
+            <include refid="studentFilters"/>
+        </where>
+    </select>
+
+    <select id="selectStudentVoById" resultMap="studentVoMap">
+        SELECT <include refid="studentColumns"/>
+        FROM student s
+        <include refid="studentJoins"/>
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="selectStudentProfile" resultMap="studentProfileMap">
+        SELECT
+            s.id AS student_id,
+            s.student_no,
+            s.name,
+            s.gender,
+            ac.name AS class_name,
+            s.enrollment_year,
+            s.phone,
+            u.username,
+            u.email,
+            s.user_id,
+            s.total_credits,
+            <!-- 「在选数」只统计 enrolled；completed 单独由 completed_count 承载（前端标签「已修数」） -->
+            (SELECT COUNT(*)
+             FROM course_enrollment e
+             WHERE e.student_id = s.id
+               AND e.status = 'enrolled'::enrollment_status) AS enrolled_count,
+            (SELECT COUNT(*)
+             FROM course_enrollment e
+             WHERE e.student_id = s.id
+               AND e.status = 'completed'::enrollment_status
+               AND e.score IS NOT NULL) AS completed_count,
+            (SELECT ROUND(AVG(e.score), 2)::DECIMAL(5, 2)
+             FROM course_enrollment e
+             WHERE e.student_id = s.id
+               AND e.status = 'completed'::enrollment_status
+               AND e.score IS NOT NULL) AS avg_score
+        FROM student s
+        LEFT JOIN admin_class ac ON ac.id = s.class_id
+        LEFT JOIN users u ON u.id = s.user_id
+        WHERE s.id = #{studentId}
+    </select>
+
+    <select id="countByStudentNo" resultType="long">
+        SELECT COUNT(*)
+        FROM student
+        WHERE student_no = #{studentNo}
+        <if test="excludeId != null">
+            AND id &lt;&gt; #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByClassId" resultType="long">
+        SELECT COUNT(*)
+        FROM student
+        WHERE class_id = #{classId}
+    </select>
+
+    <!--
+        全量重算已修总学分：与 schema.sql 种子逐字同口径。
+        completed 且 score >= passScore 的课程 credit 之和；绝不做增量累加。
+    -->
+    <update id="recomputeTotalCredits">
+        UPDATE student s
+        SET total_credits = (
+            SELECT COALESCE(SUM(c.credit), 0)
+            FROM course_enrollment e
+            JOIN course c ON c.id = e.course_id
+            WHERE e.student_id = s.id
+              AND e.status = 'completed'::enrollment_status
+              AND e.score &gt;= #{passScore}
+        )
+        WHERE s.id = #{studentId}
+    </update>
+</mapper>

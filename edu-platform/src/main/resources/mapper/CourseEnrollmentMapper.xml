@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eduplatform.mapper.CourseEnrollmentMapper">
+    <!--
+        本文件按域分段落盘：
+        - 学生域（选课记录 / 选课目录 / 选课写入 / 退选 / 成绩册）已实现；
+        - 教师域（classRanking / singleCourseRanking / teacherCourseAverages / selectTeachingCourses /
+          roster / upsertGrade 等）与演示域（selectDistinctAcademicYears）由对应实现 agent 追加，
+          追加时只新增语句，不要覆盖本段。
+
+        落盘纪律（详见 _design_plan.md §2.6 / §6）：
+        - record VO 一律 <resultMap><constructor>；
+        - 枚举写入 #{status}::enrollment_status，读出 status::text；
+        - 数值聚合显式 ::DECIMAL(5,2)，排名别名用 ranking；
+        - PG 枚举列不参与普通等值绑定（避免 enum/varchar 类型不匹配），需要时在 SQL 里写字面量 cast。
+    -->
+
+    <!-- ==================== 学生域：选课记录 ==================== -->
+
+    <resultMap id="enrollmentVoMap" type="com.eduplatform.vo.EnrollmentVO">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="course_id" javaType="java.lang.Long"/>
+            <arg column="course_title" javaType="java.lang.String"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="academic_year" javaType="java.lang.String"/>
+            <arg column="term" javaType="java.lang.Integer"/>
+            <arg column="schedule" javaType="java.lang.String"/>
+            <arg column="instructor_name" javaType="java.lang.String"/>
+            <arg column="score" javaType="java.math.BigDecimal"/>
+            <arg column="graded_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectEnrollments" resultMap="enrollmentVoMap">
+        SELECT e.id, e.course_id, c.title AS course_title, c.credit,
+               e.status::text AS status, e.academic_year, e.term, c.schedule,
+               i.name AS instructor_name, e.score, e.graded_at, e.created_at
+        FROM course_enrollment e
+        JOIN course c ON c.id = e.course_id
+        LEFT JOIN instructor i ON i.id = c.instructor_id
+        WHERE e.student_id = #{studentId}
+        <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+        <if test="status != null">AND e.status = #{status}::enrollment_status</if>
+        ORDER BY e.created_at DESC, e.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countEnrollments" resultType="long">
+        SELECT COUNT(*)
+        FROM course_enrollment e
+        WHERE e.student_id = #{studentId}
+        <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+        <if test="status != null">AND e.status = #{status}::enrollment_status</if>
+    </select>
+
+    <!-- ==================== 学生域：选课目录（服务端强制 published） ==================== -->
+
+    <resultMap id="catalogCourseVoMap" type="com.eduplatform.vo.CatalogCourseVO">
+        <constructor>
+            <idArg column="course_id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="instructor_name" javaType="java.lang.String"/>
+            <arg column="category_name" javaType="java.lang.String"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="price" javaType="java.math.BigDecimal"/>
+            <arg column="academic_year" javaType="java.lang.String"/>
+            <arg column="term" javaType="java.lang.Integer"/>
+            <arg column="schedule" javaType="java.lang.String"/>
+            <arg column="enrolled" javaType="java.lang.Boolean"/>
+            <arg column="enrollment_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="catalogFilters">
+        WHERE c.status = 'published'::course_status
+        <if test="keyword != null">
+            AND (to_tsvector('simple', c.title) @@ plainto_tsquery('simple', #{keyword})
+                 OR c.description ILIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="categoryId != null">AND c.category_id = #{categoryId}</if>
+    </sql>
+
+    <select id="selectCourseCatalog" resultMap="catalogCourseVoMap">
+        SELECT c.id AS course_id, c.title, i.name AS instructor_name, cat.name AS category_name,
+               c.credit, c.price, c.academic_year, c.term, c.schedule,
+               EXISTS (SELECT 1 FROM course_enrollment e
+                       WHERE e.student_id = #{studentId}
+                         AND e.course_id = c.id
+                         AND e.status != 'dropped'::enrollment_status) AS enrolled,
+               (SELECT e2.id FROM course_enrollment e2
+                WHERE e2.student_id = #{studentId}
+                  AND e2.course_id = c.id
+                  AND e2.status != 'dropped'::enrollment_status
+                ORDER BY e2.id DESC
+                LIMIT 1) AS enrollment_id
+        FROM course c
+        LEFT JOIN instructor i ON i.id = c.instructor_id
+        LEFT JOIN category cat ON cat.id = c.category_id
+        <include refid="catalogFilters"/>
+        ORDER BY c.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countCourseCatalog" resultType="long">
+        SELECT COUNT(*)
+        FROM course c
+        <include refid="catalogFilters"/>
+    </select>
+
+    <!-- ==================== 学生域：选课写入与退选 ==================== -->
+
+    <select id="countActiveByStudentAndCourse" resultType="long">
+        SELECT COUNT(*)
+        FROM course_enrollment
+        WHERE student_id = #{studentId}
+          AND course_id = #{courseId}
+          AND status IN ('enrolled'::enrollment_status, 'completed'::enrollment_status)
+    </select>
+
+    <insert id="insertEnrollment" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO course_enrollment (student_id, course_id, academic_year, term, status)
+        VALUES (#{studentId}, #{courseId}, #{academicYear}, #{term}, #{status}::enrollment_status)
+    </insert>
+
+    <!-- 历史 dropped 行复活：同一业务键（student, course, year, term）下唯一约束保证最多命中一行。 -->
+    <update id="reviveEnrollment">
+        UPDATE course_enrollment
+        SET status = 'enrolled'::enrollment_status,
+            score = NULL,
+            graded_by = NULL,
+            graded_at = NULL
+        WHERE student_id = #{studentId}
+          AND course_id = #{courseId}
+          AND academic_year = #{academicYear}
+          AND term = #{term}
+          AND status = 'dropped'::enrollment_status
+    </update>
+
+    <!-- 退选守卫：仅本人、enrolled 且未录分时置 dropped；返回 0 由 Service 细分原因。 -->
+    <update id="dropGuard">
+        UPDATE course_enrollment
+        SET status = 'dropped'::enrollment_status
+        WHERE id = #{enrollmentId}
+          AND student_id = #{studentId}
+          AND status = 'enrolled'::enrollment_status
+          AND score IS NULL
+    </update>
+
+    <!-- ==================== 学生域：成绩册（只含 completed 且 score 非空） ==================== -->
+
+    <resultMap id="studentScoreVoMap" type="com.eduplatform.vo.StudentScoreVO">
+        <constructor>
+            <idArg column="course_id" javaType="java.lang.Long"/>
+            <arg column="course_title" javaType="java.lang.String"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="score" javaType="java.math.BigDecimal"/>
+            <arg column="grade_level" javaType="java.lang.String"/>
+            <arg column="term" javaType="java.lang.Integer"/>
+            <arg column="academic_year" javaType="java.lang.String"/>
+            <arg column="instructor_name" javaType="java.lang.String"/>
+            <arg column="graded_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="completedScoreFilters">
+        WHERE e.student_id = #{studentId}
+          AND e.status = 'completed'::enrollment_status
+          AND e.score IS NOT NULL
+        <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+    </sql>
+
+    <select id="studentScoreSheet" resultMap="studentScoreVoMap">
+        SELECT c.id AS course_id, c.title AS course_title, c.credit, e.score,
+               CASE
+                   WHEN e.score >= 90 THEN '优秀'
+                   WHEN e.score >= 80 THEN '良好'
+                   WHEN e.score >= 70 THEN '中等'
+                   WHEN e.score >= 60 THEN '及格'
+                   ELSE '不及格'
+               END AS grade_level,
+               e.term, e.academic_year, i.name AS instructor_name, e.graded_at
+        FROM course_enrollment e
+        JOIN course c ON c.id = e.course_id
+        LEFT JOIN instructor i ON i.id = c.instructor_id
+        <include refid="completedScoreFilters"/>
+        ORDER BY e.academic_year DESC, e.term ASC, c.id ASC
+    </select>
+
+    <!-- 加权平均：除零由 NULLIF 兜住（无有效学分时整式为 NULL，绝不折成 0）。 -->
+    <select id="selectWeightedAverage" resultType="java.math.BigDecimal">
+        SELECT (SUM(e.score * c.credit) / NULLIF(SUM(c.credit), 0))::DECIMAL(5, 2)
+        FROM course_enrollment e
+        JOIN course c ON c.id = e.course_id
+        <include refid="completedScoreFilters"/>
+    </select>
+
+    <select id="selectSimpleAverage" resultType="java.math.BigDecimal">
+        SELECT AVG(e.score)::DECIMAL(5, 2)
+        FROM course_enrollment e
+        JOIN course c ON c.id = e.course_id
+        <include refid="completedScoreFilters"/>
+    </select>
+
+    <!-- ==================== 管理员域：删除守卫 ==================== -->
+
+    <!-- 课程下选课记录数：course_enrollment.course_id 外键为 ON DELETE RESTRICT，任何状态的行都会阻止删除。 -->
+    <select id="countByCourseId" resultType="long">
+        SELECT COUNT(*)
+        FROM course_enrollment
+        WHERE course_id = #{courseId}
+    </select>
+
+    <!-- 学生下选课/成绩记录数：student_id 外键为 ON DELETE RESTRICT，含 dropped 历史行。 -->
+    <select id="countActiveEnrollments" resultType="long">
+        SELECT COUNT(*)
+        FROM course_enrollment
+        WHERE student_id = #{studentId}
+    </select>
+
+    <!-- 教师名下已录分记录数：graded_by 是录分审计列（教师删除时 SET NULL），有记录即拦截。 -->
+    <select id="countGradedByInstructor" resultType="long">
+        SELECT COUNT(*)
+        FROM course_enrollment
+        WHERE graded_by = #{instructorId}
+    </select>
+
+    <!-- ==================== 演示域：学年下拉 ==================== -->
+
+    <select id="selectDistinctAcademicYears" resultType="java.lang.String">
+        SELECT DISTINCT academic_year
+        FROM course_enrollment
+        UNION
+        SELECT DISTINCT academic_year
+        FROM course
+        WHERE academic_year IS NOT NULL
+        ORDER BY academic_year DESC
+    </select>
+    <!-- ============================================================
+         教师域：T2 我的课程 / T5 班级排名 / T6 单课排名 / T7 学年均分 / T8 花名册与批量录分
+         ============================================================ -->
+
+    <resultMap id="classRankMap" type="com.eduplatform.vo.ClassRankVO">
+        <constructor>
+            <arg column="ranking" javaType="java.lang.Long"/>
+            <arg column="student_id" javaType="java.lang.Long"/>
+            <arg column="student_no" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="class_name" javaType="java.lang.String"/>
+            <arg column="avg_score" javaType="java.math.BigDecimal"/>
+            <arg column="course_count" javaType="java.lang.Long"/>
+            <arg column="total_credits" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="courseGradeMap" type="com.eduplatform.vo.CourseGradeVO">
+        <constructor>
+            <arg column="ranking" javaType="java.lang.Long"/>
+            <arg column="student_id" javaType="java.lang.Long"/>
+            <arg column="student_no" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="class_name" javaType="java.lang.String"/>
+            <arg column="score" javaType="java.math.BigDecimal"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="graded_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="courseAverageMap" type="com.eduplatform.vo.CourseAverageVO">
+        <constructor>
+            <arg column="course_id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="enrolled_count" javaType="java.lang.Long"/>
+            <arg column="graded_count" javaType="java.lang.Long"/>
+            <arg column="avg_score" javaType="java.math.BigDecimal"/>
+            <arg column="max_score" javaType="java.math.BigDecimal"/>
+            <arg column="min_score" javaType="java.math.BigDecimal"/>
+            <arg column="pass_rate" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="teachingCourseMap" type="com.eduplatform.vo.TeachingCourseVO">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="academic_year" javaType="java.lang.String"/>
+            <arg column="term" javaType="java.lang.Integer"/>
+            <arg column="schedule" javaType="java.lang.String"/>
+            <arg column="category_name" javaType="java.lang.String"/>
+            <arg column="enrolled_count" javaType="java.lang.Long"/>
+            <arg column="graded_count" javaType="java.lang.Long"/>
+            <arg column="avg_score" javaType="java.math.BigDecimal"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="gradeEntryRowMap" type="com.eduplatform.vo.GradeEntryRowVO">
+        <constructor>
+            <arg column="student_id" javaType="java.lang.Long"/>
+            <arg column="student_no" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="class_name" javaType="java.lang.String"/>
+            <arg column="enrollment_id" javaType="java.lang.Long"/>
+            <arg column="current_score" javaType="java.math.BigDecimal"/>
+            <arg column="current_status" javaType="java.lang.String"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+
+    <!-- T2 我的课程：全状态；LEFT JOIN 选课聚合，无成绩时 avg_score 保持 null -->
+    <select id="selectTeachingCourses" resultMap="teachingCourseMap">
+        SELECT c.id, c.title, c.credit, c.status::text AS status, c.academic_year, c.term,
+               c.schedule, cat.name AS category_name,
+               COUNT(e.id) AS enrolled_count,
+               COUNT(e.score) AS graded_count,
+               AVG(e.score)::DECIMAL(5,2) AS avg_score,
+               c.created_at
+        FROM course c
+        LEFT JOIN category cat ON cat.id = c.category_id
+        LEFT JOIN course_enrollment e ON e.course_id = c.id
+             AND e.status &lt;&gt; 'dropped'::enrollment_status
+        WHERE c.instructor_id = #{instructorId}
+        <if test="status != null">AND c.status = #{status}::course_status</if>
+        GROUP BY c.id, c.title, c.credit, c.status, c.academic_year, c.term, c.schedule,
+                 cat.name, c.created_at
+        ORDER BY c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countTeachingCourses" resultType="long">
+        SELECT COUNT(*)
+        FROM course c
+        WHERE c.instructor_id = #{instructorId}
+        <if test="status != null">AND c.status = #{status}::course_status</if>
+    </select>
+
+    <!-- T5 班级均绩排名：内层聚合，外层窗口，RANK 同分同名次；unassigned=true 命中未分班组 -->
+    <select id="classRanking" resultMap="classRankMap">
+        SELECT t.student_id, t.student_no, t.name, t.class_name, t.avg_score,
+               t.course_count, t.total_credits,
+               RANK() OVER (ORDER BY t.avg_score DESC NULLS LAST) AS ranking
+        FROM (
+            SELECT s.id AS student_id, s.student_no, s.name, ac.name AS class_name,
+                   AVG(e.score)::DECIMAL(5,2) AS avg_score,
+                   COUNT(*) AS course_count,
+                   s.total_credits
+            FROM student s
+            LEFT JOIN admin_class ac ON ac.id = s.class_id
+            JOIN course_enrollment e ON e.student_id = s.id
+            WHERE e.status = 'completed'::enrollment_status AND e.score IS NOT NULL
+            <if test="classId != null">AND s.class_id = #{classId}</if>
+            <if test="unassigned == true">AND s.class_id IS NULL</if>
+            <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+            GROUP BY s.id, s.student_no, s.name, ac.name, s.total_credits
+        ) t
+        ORDER BY t.avg_score DESC NULLS LAST, t.student_id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="classRankingCount" resultType="long">
+        SELECT COUNT(*)
+        FROM (
+            SELECT s.id
+            FROM student s
+            JOIN course_enrollment e ON e.student_id = s.id
+            WHERE e.status = 'completed'::enrollment_status AND e.score IS NOT NULL
+            <if test="classId != null">AND s.class_id = #{classId}</if>
+            <if test="unassigned == true">AND s.class_id IS NULL</if>
+            <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+            GROUP BY s.id
+        ) x
+    </select>
+
+    <!-- T6 单门课程成绩排名：includeUngraded=true 时未录分学生 ranking=null 追加末尾、不占名次 -->
+    <select id="singleCourseRanking" resultMap="courseGradeMap">
+        SELECT x.student_id, x.student_no, x.name, x.class_name, x.score, x.credit,
+               x.status, x.graded_at,
+               CASE WHEN x.score IS NOT NULL
+                    THEN RANK() OVER (ORDER BY x.score DESC NULLS LAST)
+                    ELSE NULL END AS ranking
+        FROM (
+            SELECT e.student_id, s.student_no, s.name, ac.name AS class_name,
+                   e.score, c.credit, e.status::text AS status, e.graded_at
+            FROM course_enrollment e
+            JOIN student s ON s.id = e.student_id
+            JOIN course c ON c.id = e.course_id
+            LEFT JOIN admin_class ac ON ac.id = s.class_id
+            WHERE e.course_id = #{courseId}
+              AND e.status &lt;&gt; 'dropped'::enrollment_status
+            <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+            <if test="includeUngraded != true">AND e.score IS NOT NULL</if>
+        ) x
+        ORDER BY x.score DESC NULLS LAST, x.student_id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="singleCourseRankingCount" resultType="long">
+        SELECT COUNT(*)
+        FROM course_enrollment e
+        WHERE e.course_id = #{courseId}
+          AND e.status &lt;&gt; 'dropped'::enrollment_status
+        <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+        <if test="includeUngraded != true">AND e.score IS NOT NULL</if>
+    </select>
+
+    <!-- T7 教师学年课程均分：无成绩课程聚合列保持 null，pass_rate 为 0~100 百分数 -->
+    <select id="teacherCourseAverages" resultMap="courseAverageMap">
+        SELECT c.id AS course_id, c.title, c.credit,
+               COUNT(e.id) AS enrolled_count,
+               COUNT(e.score) AS graded_count,
+               AVG(e.score)::DECIMAL(5,2) AS avg_score,
+               MAX(e.score)::DECIMAL(5,2) AS max_score,
+               MIN(e.score)::DECIMAL(5,2) AS min_score,
+               (COUNT(*) FILTER (WHERE e.score &gt;= #{passScore}) * 100.0
+                    / NULLIF(COUNT(e.score), 0))::DECIMAL(5,2) AS pass_rate
+        FROM course c
+        LEFT JOIN course_enrollment e ON e.course_id = c.id
+             AND e.status &lt;&gt; 'dropped'::enrollment_status
+        <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+        WHERE c.instructor_id = #{instructorId}
+        GROUP BY c.id, c.title, c.credit
+        ORDER BY c.id ASC
+    </select>
+
+    <!-- T8 录分花名册：该课程在选/已录分学生 + 现有成绩（dropped 不出现） -->
+    <select id="roster" resultMap="gradeEntryRowMap">
+        SELECT s.id AS student_id, s.student_no, s.name, ac.name AS class_name,
+               e.id AS enrollment_id, e.score AS current_score,
+               e.status::text AS current_status, c.credit
+        FROM course_enrollment e
+        JOIN student s ON s.id = e.student_id
+        JOIN course c ON c.id = e.course_id
+        LEFT JOIN admin_class ac ON ac.id = s.class_id
+        WHERE e.course_id = #{courseId}
+          AND e.status &lt;&gt; 'dropped'::enrollment_status
+        <if test="academicYear != null">AND e.academic_year = #{academicYear}</if>
+        ORDER BY s.student_no ASC
+    </select>
+
+    <!-- T8 批量录分幂等写入：唯一键 (student_id, course_id, academic_year, term) 冲突时覆盖 -->
+    <insert id="upsertGrade">
+        INSERT INTO course_enrollment
+            (student_id, course_id, academic_year, term, status, score, graded_by, graded_at)
+        VALUES
+            (#{studentId}, #{courseId}, #{academicYear}, #{term},
+             'completed'::enrollment_status, #{score}, #{gradedBy}, CURRENT_TIMESTAMP)
+        ON CONFLICT (student_id, course_id, academic_year, term)
+        DO UPDATE SET score = EXCLUDED.score,
+                      status = 'completed'::enrollment_status,
+                      graded_by = EXCLUDED.graded_by,
+                      graded_at = CURRENT_TIMESTAMP
+    </insert>
+
+</mapper>

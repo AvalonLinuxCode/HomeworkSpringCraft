@@ -29,6 +29,18 @@ public class Course {
 
     private BigDecimal price;
 
+    /** 学分：学生已修总学分的唯一数据源；写入全部走 CourseMapper.xml（更新时 null 保值，绝不写 DEFAULT）。 */
+    private BigDecimal credit;
+
+    /** 开课学年 'YYYY-YYYY'（字符串，字典序即时间序）。 */
+    private String academicYear;
+
+    /** 开课学期：1=上学期，2=下学期。 */
+    private Integer term;
+
+    /** 课表摘要，如「周三 3-4 节 · 教一 204」。 */
+    private String schedule;
+
     private Long instructorId;
 
     private Long categoryId;
@@ -76,6 +88,38 @@ public class Course {
 
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public BigDecimal getCredit() {
+        return credit;
+    }
+
+    public void setCredit(BigDecimal credit) {
+        this.credit = credit;
+    }
+
+    public String getAcademicYear() {
+        return academicYear;
+    }
+
+    public void setAcademicYear(String academicYear) {
+        this.academicYear = academicYear;
+    }
+
+    public Integer getTerm() {
+        return term;
+    }
+
+    public void setTerm(Integer term) {
+        this.term = term;
+    }
+
+    public String getSchedule() {
+        return schedule;
+    }
+
+    public void setSchedule(String schedule) {
+        this.schedule = schedule;
     }
 
     public Long getInstructorId() {

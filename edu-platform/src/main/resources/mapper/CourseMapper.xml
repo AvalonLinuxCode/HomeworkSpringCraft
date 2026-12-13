@@ -8,6 +8,10 @@
             <arg column="title" javaType="java.lang.String"/>
             <arg column="description" javaType="java.lang.String"/>
             <arg column="price" javaType="java.math.BigDecimal"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="academic_year" javaType="java.lang.String"/>
+            <arg column="term" javaType="java.lang.Integer"/>
+            <arg column="schedule" javaType="java.lang.String"/>
             <arg column="instructor_id" javaType="java.lang.Long"/>
             <arg column="instructor_name" javaType="java.lang.String"/>
             <arg column="category_id" javaType="java.lang.Long"/>
@@ -27,6 +31,10 @@
             <arg column="title" javaType="java.lang.String"/>
             <arg column="description" javaType="java.lang.String"/>
             <arg column="price" javaType="java.math.BigDecimal"/>
+            <arg column="credit" javaType="java.math.BigDecimal"/>
+            <arg column="academic_year" javaType="java.lang.String"/>
+            <arg column="term" javaType="java.lang.Integer"/>
+            <arg column="schedule" javaType="java.lang.String"/>
             <arg column="instructor_id" javaType="java.lang.Long"/>
             <arg column="instructor_name" javaType="java.lang.String"/>
             <arg column="category_id" javaType="java.lang.Long"/>
@@ -42,7 +50,8 @@
     </resultMap>
 
     <sql id="courseColumns">
-        c.id, c.title, c.description, c.price, c.instructor_id, i.name AS instructor_name,
+        c.id, c.title, c.description, c.price, c.credit, c.academic_year, c.term, c.schedule,
+        c.instructor_id, i.name AS instructor_name,
         c.category_id, cat.name AS category_name, c.status::text AS status, c.cover_image,
         c.tags, c.created_at, c.updated_at
     </sql>
@@ -56,6 +65,7 @@
             <if test="instructorId != null">AND c.instructor_id = #{instructorId}</if>
             <if test="categoryId != null">AND c.category_id = #{categoryId}</if>
             <if test="status != null">AND c.status = #{status}::course_status</if>
+            <if test="academicYear != null">AND c.academic_year = #{academicYear}</if>
         </where>
     </sql>
 
@@ -94,8 +104,27 @@
     </select>
 
     <insert id="insertCourse" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO course (title, description, price, instructor_id, category_id, status, cover_image, tags, details)
-        VALUES (#{title}, #{description}, #{price}, #{instructorId}, #{categoryId},
+        INSERT INTO course (title, description, price, credit, academic_year, term, schedule,
+                            instructor_id, category_id, status, cover_image, tags, details)
+        VALUES (#{title}, #{description}, #{price},
+        <!-- 新增时空 credit 取列默认值 0；其余可空列写 NULL（INSERT 语境 DEFAULT 合法） -->
+        <choose>
+            <when test="credit != null">#{credit}</when>
+            <otherwise>DEFAULT</otherwise>
+        </choose>,
+        <choose>
+            <when test="academicYear != null">#{academicYear}</when>
+            <otherwise>NULL</otherwise>
+        </choose>,
+        <choose>
+            <when test="term != null">#{term}</when>
+            <otherwise>NULL</otherwise>
+        </choose>,
+        <choose>
+            <when test="schedule != null">#{schedule}</when>
+            <otherwise>NULL</otherwise>
+        </choose>,
+        #{instructorId}, #{categoryId},
         <choose>
             <when test="status != null">#{status}::course_status</when>
             <otherwise>DEFAULT</otherwise>
@@ -117,6 +146,24 @@
             title = #{title},
             description = #{description},
             price = #{price},
+            <!-- UPDATE 语境必须自引用列名保值：绝不写 DEFAULT（会把已有学分/学年静默清零）。
+                 CourseMapperIT.updateBumpsUpdatedAt 用 new Course()（credit 为 null）直调本语句。 -->
+            credit = <choose>
+                <when test="credit != null">#{credit}</when>
+                <otherwise>credit</otherwise>
+            </choose>,
+            academic_year = <choose>
+                <when test="academicYear != null">#{academicYear}</when>
+                <otherwise>academic_year</otherwise>
+            </choose>,
+            term = <choose>
+                <when test="term != null">#{term}</when>
+                <otherwise>term</otherwise>
+            </choose>,
+            schedule = <choose>
+                <when test="schedule != null">#{schedule}</when>
+                <otherwise>schedule</otherwise>
+            </choose>,
             instructor_id = #{instructorId},
             category_id = #{categoryId},
             status = #{status}::course_status,
@@ -148,5 +195,13 @@
     <select id="countByInstructorId" resultType="long">
         SELECT COUNT(*) FROM course WHERE instructor_id = #{instructorId}
     </select>
+
+    <!-- T4 教师取消开课：守卫下推，仅本讲师且 published 时置 archived；影响行数 0 由 Service 细分 403/400 -->
+    <update id="archiveByIdAndInstructor">
+        UPDATE course SET status = 'archived'::course_status
+        WHERE id = #{courseId}
+          AND instructor_id = #{instructorId}
+          AND status = 'published'::course_status
+    </update>
 
 </mapper>

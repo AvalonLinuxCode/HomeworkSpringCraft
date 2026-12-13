@@ -9,7 +9,7 @@
     </sql>
 
     <select id="list" resultType="com.eduplatform.entity.Instructor">
-        SELECT id, name, avatar, title, description, created_at, updated_at
+        SELECT id, user_id, name, avatar, title, description, created_at, updated_at
         FROM instructor
         <where>
             <include refid="keywordFilter"/>

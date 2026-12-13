@@ -1,8 +1,10 @@
 package com.eduplatform.mapper;
 
 import com.eduplatform.entity.Instructor;
+import com.eduplatform.entity.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -11,6 +13,7 @@ import java.sql.Statement;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,12 +28,17 @@ class InstructorMapperIT extends AbstractMapperIT {
     @Autowired
     private InstructorMapper instructorMapper;
 
+    @Autowired
+    private UserMapper userMapper;
+
     @Test
     void schemaCreatesAllTablesAndEnumTypes() throws SQLException {
         assertThat(queryStrings("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"))
-                .containsExactlyInAnyOrder("users", "instructor", "category", "course", "orders", "banner");
+                .containsExactlyInAnyOrder("users", "instructor", "category", "course", "orders", "banner",
+                        "admin_class", "student", "course_enrollment");
         assertThat(queryStrings("SELECT typname FROM pg_type WHERE typtype = 'e'"))
-                .containsExactlyInAnyOrder("user_role", "course_status", "order_status");
+                .containsExactlyInAnyOrder("user_role", "course_status", "order_status",
+                        "enrollment_status");
     }
 
     @Test
@@ -95,6 +103,46 @@ class InstructorMapperIT extends AbstractMapperIT {
         assertThat(instructorMapper.list(null, 1, 1))
                 .extracting(Instructor::getName)
                 .containsExactly("李老师");
+    }
+
+    /**
+     * v0.4.0 起 user_role 增加 teacher：这里把枚举取值集合钉死（现仓此前从未断言过枚举取值），
+     * 一旦 DDL 退回两值，登录角色分层就失去数据库支撑。
+     */
+    @Test
+    void userRoleEnumContainsAdminTeacherStudent() throws SQLException {
+        assertThat(queryStrings(
+                "SELECT e.enumlabel FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid "
+                        + "WHERE t.typname = 'user_role' ORDER BY e.enumsortorder"))
+                .containsExactly("admin", "teacher", "student");
+    }
+
+    /**
+     * user_id 贯穿回归：insert 能写、selectById 能读、list 的列清单也包含 user_id
+     * （§2.3 A1 的陷阱：list 少写一列不会报错，只会静默返回 null）。
+     */
+    @Test
+    void userIdRoundTripsThroughInsertSelectAndList() {
+        String username = "it_teacher_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        User account = new User();
+        account.setUsername(username);
+        account.setPassword(new BCryptPasswordEncoder().encode("123456"));
+        account.setEmail(username + "@example.com");
+        account.setRole("teacher");
+        assertThat(userMapper.insertUser(account)).isEqualTo(1);
+
+        Instructor entity = new Instructor();
+        entity.setName("IT 挂账号讲师");
+        entity.setUserId(account.getId());
+        assertThat(instructorMapper.insert(entity)).isEqualTo(1);
+
+        assertThat(instructorMapper.selectById(entity.getId()).getUserId()).isEqualTo(account.getId());
+
+        Instructor fromList = instructorMapper.list("IT 挂账号讲师", 10, 0).stream()
+                .filter(row -> row.getId().equals(entity.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(fromList.getUserId()).isEqualTo(account.getId());
     }
 
     private List<String> queryStrings(String sql) throws SQLException {

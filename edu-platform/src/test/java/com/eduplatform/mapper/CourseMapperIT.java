@@ -142,7 +142,8 @@ class CourseMapperIT extends AbstractMapperIT {
         courseMapper.insertCourse(c2);
 
         // 注意：simple 分词器按空白切分（中文整段为一个 token），关键字需取标题中的独立词
-        PageResult<CourseVO> result = courseService.list(new CourseQuery("Zig", 1, 10, null, null, "published"));
+        PageResult<CourseVO> result = courseService.list(
+                new CourseQuery("Zig", 1, 10, null, null, "published", null));
         assertThat(result.total()).isEqualTo(2L);
         assertThat(result.records()).hasSize(2);
     }
@@ -204,6 +205,53 @@ class CourseMapperIT extends AbstractMapperIT {
         assertThat(courseMapper.countByInstructorId(seedInstructorId)).isEqualTo(1L);
         assertThat(courseMapper.countByInstructorId(other.getId())).isZero();
         assertThat(courseMapper.countByInstructorId(999L)).isZero();
+    }
+
+    /**
+     * v0.4.0 credit 贯穿：insert 不传 credit 时取列默认值 0（不是 NULL，也不是报错），
+     * 传入 2.5 后详情能原样读回。
+     */
+    @Test
+    void creditDefaultsToZeroOnInsertAndRoundTrips() {
+        Course course = newCourseWithCredit(null);
+        assertThat(courseMapper.insertCourse(course)).isEqualTo(1);
+
+        assertThat(courseMapper.selectDetailById(course.getId()).credit()).isEqualByComparingTo("0.0");
+
+        course.setCredit(new BigDecimal("2.5"));
+        assertThat(courseMapper.updateCourse(course)).isEqualTo(1);
+        assertThat(courseMapper.selectDetailById(course.getId()).credit()).isEqualByComparingTo("2.5");
+    }
+
+    /**
+     * 防「updateCourse 把 credit 清零」的永久闸门：传 credit=null 时 SQL 必须自引用原列值，
+     * 绝不能写 {@code SET credit = DEFAULT}（那会把已有学分悄悄清成 0）。
+     */
+    @Test
+    void updateCourseWithNullCreditPreservesStoredValue() {
+        Course course = newCourseWithCredit(new BigDecimal("3.5"));
+        assertThat(courseMapper.insertCourse(course)).isEqualTo(1);
+
+        Course patch = newCourseWithCredit(null);
+        patch.setId(course.getId());
+        patch.setTitle("学分保留课程 改名");
+        assertThat(courseMapper.updateCourse(patch)).isEqualTo(1);
+
+        CourseDetailVO detail = courseMapper.selectDetailById(course.getId());
+        assertThat(detail.title()).isEqualTo("学分保留课程 改名");
+        assertThat(detail.credit()).isEqualByComparingTo("3.5");
+    }
+
+    private Course newCourseWithCredit(BigDecimal credit) {
+        Course course = new Course();
+        course.setTitle("学分测试课程");
+        course.setDescription("描述");
+        course.setPrice(BigDecimal.ZERO);
+        course.setCredit(credit);
+        course.setInstructorId(seedInstructorId);
+        course.setCategoryId(seedCategoryId);
+        course.setStatus("draft");
+        return course;
     }
 
     private void insertOrderFor(long courseId) {

@@ -15,10 +15,12 @@ public interface CourseMapper extends BaseMapper<Course> {
 
     List<CourseVO> list(@Param("keyword") String keyword, @Param("instructorId") Long instructorId,
                         @Param("categoryId") Long categoryId, @Param("status") String status,
+                        @Param("academicYear") String academicYear,
                         @Param("limit") int limit, @Param("offset") int offset);
 
     long count(@Param("keyword") String keyword, @Param("instructorId") Long instructorId,
-               @Param("categoryId") Long categoryId, @Param("status") String status);
+               @Param("categoryId") Long categoryId, @Param("status") String status,
+               @Param("academicYear") String academicYear);
 
     CourseDetailVO selectDetailById(@Param("id") Long id);
 
@@ -33,6 +35,13 @@ public interface CourseMapper extends BaseMapper<Course> {
 
     /** 下架：仅当当前状态是 published 时改回 draft，返回影响行数（0 表示本就未上架）。 */
     int unpublishById(@Param("id") Long id);
+
+    /**
+     * 教师取消开课（T4）：仅本讲师且 published 时置 archived，返回影响行数。
+     * 影响行数 0 由 Service 再按归属细分 403 / 400；绝不做物理删除。
+     */
+    int archiveByIdAndInstructor(@Param("courseId") Long courseId,
+                                 @Param("instructorId") Long instructorId);
 
     long countByInstructorId(@Param("instructorId") Long instructorId);
 }

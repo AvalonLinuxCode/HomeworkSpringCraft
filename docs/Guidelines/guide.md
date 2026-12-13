@@ -3,8 +3,8 @@ title: 本地环境安装与部署指南
 project: Spring Boot 在线教育平台
 backend: edu-platform/
 frontend: edu-platform-frontend/
-validated_on: Windows + PostgreSQL 18.7 (v0.2.0)
-last_updated: 2026-11-23
+validated_on: Windows + PostgreSQL 18.7 (v0.4.0)
+last_updated: 2026-12-13
 audience: AI agent / 开发者
 shell_note: 所有命令默认在 Windows cmd.exe 执行；Git Bash 下 mvn 会死循环，见 FAQ #1
 ---
@@ -15,12 +15,13 @@ shell_note: 所有命令默认在 Windows cmd.exe 执行；Git Bash 下 mvn 会�
 
 ## 变量约定
 
-执行下文命令前，先确定两个占位符的真实值，替换所有出现的占位符：
+执行下文命令前，先确定占位符的真实值，替换所有出现的占位符：
 
 | 占位符 | 含义 | 示例 | 如何确定 |
 |---|---|---|---|
 | `<PROJECT_ROOT>` | 仓库克隆根目录 | `E:\AllProject\TEST\HomeworkSpringCraft` | `start.bat` 会自动取脚本所在目录，无需手改；手动操作时用你的克隆路径 |
 | `<PG_BIN>` | `psql.exe` 所在目录 | `C:\Program Files\PostgreSQL\18\bin` | PostgreSQL 安装目录下的 `bin` |
+| `<BACKUP_FILE>` | 升级前 `pg_dump` 的备份文件路径 | `edu_platform_20261213.dump` | 自选可写路径；建议带日期，避免覆盖旧备份 |
 
 > 文档中出现的具体盘符均为示例，不代表执行机器的实际路径。`start.bat` 使用 `%~dp0` 自适应，跨机器免配置。
 
@@ -28,10 +29,61 @@ shell_note: 所有命令默认在 Windows cmd.exe 执行；Git Bash 下 mvn 会�
 
 | 组件 | 版本 | 说明 |
 |------|------|------|
-| JDK | 17+ | 代码编译目标 Java 21，`JAVA_HOME` 需配置 |
+| JDK | **21（必须）** | `pom.xml` 的 `<java.version>21</java.version>`；17 起不来，`JAVA_HOME` 需配置 |
 | Maven | 3.8+ | 构建后端 |
 | Node.js | 18+ | 构建前端，自带 npm |
 | PostgreSQL | 18.x | 数据库，端口 5433 |
+
+---
+
+## v0.4.0 升级说明（从 v0.3.x 起）
+
+> 适用版本：v0.4.0（2026-12-13）。本轮实现 README TODO 的 27 条功能（管理员 13 / 教师 9 / 学生 5），新增三角色分层（admin / teacher / student）与登录页三身份卡（演示态，不鉴权）。
+
+### 升级前必读：schema.sql 是重置型 DDL
+
+`docs/Design_Description/schema.sql` 开头是 `DROP TABLE ... CASCADE` + `DROP TYPE`，**是全量重置脚本，不是增量迁移**。在已有数据的库上直接执行会清空既有表。
+
+执行前必须先备份（命令中的路径均为占位符，按实际环境替换）：
+
+```cmd
+set PGPASSWORD=edu_password
+pg_dump -h 127.0.0.1 -p 5433 -U edu_user -Fc -f <BACKUP_FILE> edu_platform
+```
+
+确认备份文件存在且非空后，再按「任务 2」重放 `schema.sql`。生产库禁止直接执行该脚本；如需保留数据，应先评估迁移方案或在新库上验证。
+
+### 本轮 DDL 变更
+
+- **新增 3 张表**
+  - `admin_class`：行政班级。`name` 唯一，`head_teacher_id` → `instructor.id`（`ON DELETE SET NULL`）。
+  - `student`：学生学籍。`user_id` 唯一且 `ON DELETE CASCADE`；`class_id` → `admin_class.id`（`ON DELETE SET NULL`）。`total_credits` 是派生列，只由同事务全量重算（`StudentMapper.recomputeTotalCredits`）维护，不做增量累加。
+  - `course_enrollment`：选课 + 成绩一表。业务键 `uk_enrollment(student_id, course_id, academic_year, term)`；`status` 取 `enrolled / completed / dropped`；退选写状态位不删行；`score >= 60` 才计学分。
+- **新增 1 个枚举**：`enrollment_status`。`user_role` 直接重建为 `('admin', 'teacher', 'student')`（`CREATE TYPE`，不是 `ALTER TYPE ... ADD VALUE`）。
+- **既有表扩列**
+  - `course`：`credit`（0~20）、`academic_year`（`YYYY-YYYY`）、`term`（1|2）、`schedule`。
+  - `instructor`：`user_id`（唯一，`ON DELETE SET NULL`），把教师档案与登录账号 1:1 关联。
+- 当前 DDL 共 **9 张表 / 4 个枚举**（`user_role`、`course_status`、`order_status`、`enrollment_status`）。
+
+### 演示账号与口令
+
+- 统一演示口令：**123456**（种子里的 BCrypt 摘要已实测 `matches("123456") == true`）。
+- 演示账号：`admin` / `teacher01` / `teacher02` / `student01` / `student02`（均在 `users` 表）。
+- 教师名单即 `instructor` 表；学生名单即 `student` 表，没有第二套教师/学生表。
+- 登录页 `/login` 的三身份卡是**演示态**：服务端不做身份鉴权，teacher / student 端点只做课程归属校验（越权返回 403），`instructorId` / `studentId` 由客户端显式携带。
+
+### 依赖与运行约束
+
+- `pom.xml` 新增 `org.springframework.security:spring-security-crypto`，**仅作 BCrypt 工具类**；没有引入 `spring-boot-starter-security`，不装配过滤器链、不做鉴权。
+- JDK **必须 21**（`<java.version>21</java.version>`）。
+- 数据库默认端口 **5433**；换端口用 `DB_URL` / `TEST_DB_URL` 覆盖，无需改代码。
+- `mvn` 必须在 **cmd.exe / PowerShell** 执行；Git Bash（msys2）下会死循环（见 FAQ #1）。
+
+### 测试基线（v0.4.0 实跑）
+
+- Ring A 单元：135；Ring B 集成：76；合计 **211 全绿**。
+- Ring B 共 8 个 `*IT`：UserMapperIT 5、AdminClassMapperIT 5、StudentMapperIT 9、CourseEnrollmentMapperIT 21、CourseMapperIT 12、InstructorMapperIT 7、CategoryMapperIT 10、BannerMapperIT 7。
+- 前端门禁：`npm run type-check`、`npm run build` 均 exit 0。
 
 ---
 
@@ -40,7 +92,7 @@ shell_note: 所有命令默认在 Windows cmd.exe 执行；Git Bash 下 mvn 会�
 ### 1.1 JDK
 
 ```cmd
-:: 安装 Eclipse Temurin / Zulu JDK 17+（https://adoptium.net/）
+:: 安装 Eclipse Temurin / Zulu JDK 21（https://adoptium.net/）
 :: 设置环境变量：
 set JAVA_HOME=<JDK安装目录>
 set PATH=%PATH%;%JAVA_HOME%\bin
@@ -113,7 +165,9 @@ set PGPASSWORD=edu_password
 psql -h 127.0.0.1 -p 5433 -U edu_user -d edu_platform -f <PROJECT_ROOT>\docs\Design_Description\schema.sql
 ```
 
-DDL 自带 DROP + 建表 + 种子数据（1 用户 / 2 讲师 / 4 分类 / 2 课程），可重复执行（幂等）。
+DDL 自带 DROP + 建表 + 演示种子数据（`admin` / `teacher01` / `teacher02` / `student01` / `student02` 等，详见 `schema.sql` 末尾种子段），可重复执行（幂等）。
+
+> ⚠️ 这是**重置型**脚本：会先 `DROP TABLE ... CASCADE`。在已有数据的库上执行前必须先 `pg_dump` 备份，见上文「v0.4.0 升级说明」。
 
 ---
 
@@ -163,8 +217,8 @@ java -jar target\edu-platform-1.0.0-SNAPSHOT.jar
 ### 3.6 运行测试
 
 ```cmd
-mvn test        :: Ring A 单元测试（25 个，不依赖数据库）
-mvn verify      :: Ring A + Ring B 集成测试（22 个，连本机 edu_platform_test 库）
+mvn test        :: Ring A 单元测试（135 个，不依赖数据库）
+mvn verify      :: Ring A + Ring B 集成测试（135 + 76 = 211 个，连本机 edu_platform_test 库）
 ```
 
 ---
@@ -230,10 +284,13 @@ start.bat
 
 | 入口 | 地址 |
 |---|---|
+| 登录页（三身份卡：管理员 / 教师 / 学生） | http://localhost:5173/login |
 | 前台首页 | http://localhost:5173/ |
 | 课程列表 / 详情 | http://localhost:5173/courses · /courses/2 |
 | 讲师列表 / 详情 | http://localhost:5173/instructors · /instructors/2 |
-| 后台管理 | http://localhost:5173/admin/instructors（讲师/课程/分类） |
+| 后台管理 | http://localhost:5173/admin/instructors（讲师 / 学生 / 班级 / 课程 / 分类 / 轮播） |
+| 教师端 | http://localhost:5173/teacher/profile（档案 / 开课 / 成绩录入 / 排名 / 学年均分） |
+| 学生端 | http://localhost:5173/student/profile（档案 / 选课 / 我的课程 / 成绩册） |
 | 后端 API 文档 | http://localhost:8080/swagger-ui/index.html |
 | 后端健康自检 | http://localhost:8080/api/front/courses |
 
@@ -253,4 +310,4 @@ start.bat
 
 ---
 
-*基于 v0.2.0 实测（mvn verify 25 单元 + 22 集成全绿，前后端真实浏览器验证通过；含 start.bat 一键启动）。2026-11-23 重写为 Agent 友好范式，流程与命令未变。*
+*基于 v0.4.0 实测（`mvn verify` 135 单元 + 76 集成 = 211 全绿；`npm run type-check`、`npm run build` 均 exit 0）。2026-12-13 增补三角色升级说明；流程与命令未变。*

@@ -1,8 +1,8 @@
 <template>
   <div class="page">
     <div class="page-head">
-      <h2>讲师管理</h2>
-      <el-button type="primary" @click="openCreate">新增讲师</el-button>
+      <h2>教师管理</h2>
+      <el-button type="primary" @click="openCreate">新增教师</el-button>
     </div>
 
     <el-form inline class="search-bar" @submit.prevent>
@@ -20,6 +20,16 @@
       <el-table-column prop="name" label="姓名" width="140" />
       <el-table-column prop="title" label="职称" width="180" />
       <el-table-column prop="description" label="简介" show-overflow-tooltip />
+      <el-table-column label="账号 ID" width="100">
+        <template #default="{ row }">{{ row.userId ?? '—' }}</template>
+      </el-table-column>
+      <el-table-column label="账号状态" width="110">
+        <template #default="{ row }">
+          <el-tag :type="row.userId ? 'success' : 'info'">
+            {{ row.userId ? '已开通' : '未开通' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="createdAt" label="创建时间" width="200" />
       <el-table-column label="操作" width="160" fixed="right">
         <template #default="{ row }">
@@ -40,8 +50,11 @@
       @size-change="onSizeChange"
     />
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑讲师' : '新增讲师'" width="520px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑教师' : '新增教师'" width="560px">
+      <div v-if="editingId" class="form-tip">
+        编辑仅同步邮箱；登录用户名与初始密码仅在新增教师时设置。
+      </div>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="姓名" prop="name">
           <el-input v-model="form.name" maxlength="50" />
         </el-form-item>
@@ -50,6 +63,27 @@
         </el-form-item>
         <el-form-item label="头像 URL">
           <el-input v-model="form.avatar" maxlength="255" />
+        </el-form-item>
+        <el-form-item label="登录用户名">
+          <el-input
+            v-model="form.username"
+            maxlength="50"
+            :disabled="editingId !== null"
+            placeholder="留空则不创建教师账号"
+          />
+        </el-form-item>
+        <el-form-item label="邮箱">
+          <el-input v-model="form.email" maxlength="100" placeholder="留空表示不修改邮箱" />
+        </el-form-item>
+        <el-form-item label="初始密码">
+          <el-input
+            v-model="form.initialPassword"
+            type="password"
+            show-password
+            autocomplete="new-password"
+            :disabled="editingId !== null"
+            placeholder="可选，账号开通时的初始密码"
+          />
         </el-form-item>
         <el-form-item label="简介">
           <el-input v-model="form.description" type="textarea" :rows="3" />
@@ -80,7 +114,15 @@ const dialogVisible = ref(false)
 const saving = ref(false)
 const editingId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
-const form = reactive<InstructorDTO>({ name: '', title: '', avatar: '', description: '' })
+const form = reactive<InstructorDTO>({
+  name: '',
+  title: '',
+  avatar: '',
+  description: '',
+  username: '',
+  email: '',
+  initialPassword: ''
+})
 const rules: FormRules = {
   name: [{ required: true, message: '姓名不能为空', trigger: 'blur' }]
 }
@@ -121,7 +163,15 @@ function onSizeChange(size: number) {
 
 function openCreate() {
   editingId.value = null
-  Object.assign(form, { name: '', title: '', avatar: '', description: '' })
+  Object.assign(form, {
+    name: '',
+    title: '',
+    avatar: '',
+    description: '',
+    username: '',
+    email: '',
+    initialPassword: ''
+  })
   dialogVisible.value = true
 }
 
@@ -131,7 +181,11 @@ function openEdit(row: InstructorVO) {
     name: row.name,
     title: row.title ?? '',
     avatar: row.avatar ?? '',
-    description: row.description ?? ''
+    description: row.description ?? '',
+    // InstructorVO 不返回账号/邮箱；编辑时留空表示不修改，初始密码仅在新增时设置。
+    username: '',
+    email: '',
+    initialPassword: ''
   })
   dialogVisible.value = true
 }
@@ -142,11 +196,22 @@ async function save() {
     if (!valid) return
     saving.value = true
     try {
+      const payload: InstructorDTO = {
+        name: form.name,
+        avatar: form.avatar || null,
+        title: form.title || null,
+        description: form.description || null,
+        // 新增时按需开通教师账号；编辑只同步邮箱，绝不上送密码。
+        username: editingId.value === null ? form.username?.trim() || null : null,
+        // 留空时不传该字段（undefined 会被 JSON 省略），避免编辑把既有邮箱清空。
+        email: form.email?.trim() || undefined,
+        initialPassword: editingId.value === null ? form.initialPassword?.trim() || null : null
+      }
       if (editingId.value) {
-        await instructorApi.update(editingId.value, { ...form })
+        await instructorApi.update(editingId.value, payload)
         ElMessage.success('更新成功')
       } else {
-        await instructorApi.create({ ...form })
+        await instructorApi.create(payload)
         ElMessage.success('创建成功')
       }
       dialogVisible.value = false
@@ -193,5 +258,10 @@ onMounted(load)
 .pager {
   margin-top: 16px;
   justify-content: flex-end;
+}
+.form-tip {
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 </style>

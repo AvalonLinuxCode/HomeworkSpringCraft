@@ -48,6 +48,43 @@
 | 1 | 需求规格说明书 / 用例说明文档 | 文本编辑器 | 需求分析 |
 | 2 | 用例图（Use Case Diagram） | draw.io | 需求分析 |
 
+### 2.4 v0.4.0 三角色功能模块增量
+
+> v0.4.0 将 README TODO 的 27 条功能全量落地（管理员 13 / 教师 9 / 学生 5），按 **管理员 / 教师 / 学生** 三角色分层。登录页 `/login` 提供三身份卡，但服务端**不做身份鉴权**，属演示态；teacher / student 端点仅做课程归属校验。
+
+| 角色 | 模块 | 功能描述 | 优先级 |
+|------|------|----------|--------|
+| **公共** | 登录入口 | `/login` 三身份卡（管理员 / 教师 / 学生），演示态直接进入 | P0 |
+| | 演示数据 | 演示账号列表、可选学年（`GET /api/demo/accounts`、`GET /api/demo/academic-years`） | P1 |
+| | 账号安全 | 修改登录密码，BCrypt 摘要写库 | P1 |
+| **管理员** | 学生名单 | 学生学籍的增删改查、按行政班级筛选 | P0 |
+| | 行政班级 | 行政班级的增删改查 | P0 |
+| | 既有管理 | 讲师（含账号字段）、课程、分类、轮播管理 | P0 |
+| **教师** | 个人档案 | 查看教师本人档案 | P1 |
+| | 开课 / 取消开课 | 创建课程（草稿）与取消开课；校验课程归属，越权返回 403 | P0 |
+| | 授课班级 | 查看本人所授课程涉及的班级 | P1 |
+| | 成绩录入 | 按课程录入百分制成绩 | P0 |
+| | 课程成绩 / 花名册 | 查看课程成绩册与选课名单 | P0 |
+| | 班级排名 | 按班级统计成绩排名 | P1 |
+| | 学年均分 | 按学年统计加权均分 | P1 |
+| **学生** | 个人档案 | 查看学籍、行政班级与已修总学分 | P1 |
+| | 选课 / 退选 | 浏览课程目录、选课、退选（退选写状态位，不删行） | P0 |
+| | 我的课程 | 在选 / 已修 / 已退课程 | P0 |
+| | 成绩册 | 查看成绩、学分与加权 / 简单均分 | P0 |
+
+### 2.5 新增用例分析（v0.4.0）
+
+| 用例编号 | 用例名称 | 参与者 | 前置条件 | 主流程 | 异常 / 约束 |
+|----------|----------|--------|----------|--------|-------------|
+| UC-01 | 学生名单与行政班级管理 | 管理员 | 已进入 `/admin` | 新增 / 编辑学生 → 指定行政班级 → 保存学籍 | 学生 `user_id` 唯一；班级被删除时学生的 `class_id` 置空 |
+| UC-02 | 选课 | 学生 | 已登录演示身份 | 浏览课程目录 → 选择学年 / 学期 → 提交选课 | 同一学生 + 课程 + 学年 + 学期重复选课返回 400 |
+| UC-03 | 退选 | 学生 | 存在在选记录 | 选择在选课程 → 退选 | 只把 `status` 置 `dropped`，保留历史行 |
+| UC-04 | 成绩录入 | 教师 | 课程归属本人 | 选择课程 → 录入 0~100 成绩 → 提交 | 越权课程返回 403；重复录分受 `uk_enrollment` 约束 |
+| UC-05 | 成绩册与学分统计 | 学生 / 教师 | 已有成绩 | 按课程或学生查看成绩 → 汇总学分 | 仅 `completed` 且 `score >= 60` 计学分 |
+| UC-06 | 班级排名 | 教师 | 班级内有已录成绩 | 选择班级 → 按成绩排序 | 排名统计基于已录成绩（`score IS NOT NULL`） |
+| UC-07 | 学年均分 | 教师 | 学年内有已录成绩 | 选择学年 → 计算加权均分与简单均分 | 加权均分按课程学分加权 |
+| UC-08 | 登录与改密 | 管理员 / 教师 / 学生 | 持有演示账号 | 选择身份卡进入 → 修改密码 | 演示态不校验登录；改密后旧密码校验失败（400） |
+
 ---
 
 ## 三、体系结构设计
@@ -122,6 +159,51 @@ category      1:N  category (自引用 parent_id)
 
 course        1:N  order
 ```
+
+#### v0.4.0 数据模型增量（9 表 / 4 枚举）
+
+在三角色分层与选课 / 成绩业务落地后，DDL 由 6 表扩展为 **9 表 / 4 枚举**。新增实体如下：
+
+| 表 | 关键字段 | 关联 | 说明 |
+|----|----------|------|------|
+| `admin_class` | id, name(UNIQUE), grade_year, major, head_teacher_id | `head_teacher_id` → `instructor.id`；1:N `student` | 行政班级（学生归属的教学管理单位） |
+| `student` | id, user_id(UNIQUE), student_no(UNIQUE), name, gender, class_id, enrollment_year, total_credits | `user_id` → `users.id`（1:1）；`class_id` → `admin_class.id`（N:1）；1:N `course_enrollment` | 学生学籍；账号字段留在 `users`，本表只存学籍维度 |
+| `course_enrollment` | id, student_id, course_id, academic_year, term, score, status, graded_by | `student_id` → `student.id`；`course_id` → `course.id`；`graded_by` → `instructor.id` | 选课 + 成绩一表；`uk_enrollment(student_id, course_id, academic_year, term)`；退选写状态不删行 |
+
+既有表扩列：
+
+| 表 | 新增 / 变更字段 | 说明 |
+|----|------------------|------|
+| `users` | `role` 枚举扩展为 `admin / teacher / student` | 三角色账号统一在 `users`，教师 / 学生档案另表 1:1 关联 |
+| `instructor` | `user_id`（UNIQUE，`ON DELETE SET NULL`） | 教师档案 ↔ 登录账号 1:1；账号删除后档案保留 |
+| `course` | `credit`（0~20）、`academic_year`（`YYYY-YYYY`）、`term`（1 / 2）、`schedule` | 学分、开课学年 / 学期、课表摘要；学分为学生已修总学分的唯一数据源 |
+
+**实体关系（v0.4.0 增量）**：
+
+```
+instructor     1:1  users             (instructor.user_id UNIQUE, ON DELETE SET NULL)
+student        1:1  users             (student.user_id UNIQUE, ON DELETE CASCADE)
+student        N:1  admin_class       (student.class_id, ON DELETE SET NULL)
+student        1:N  course_enrollment (course_enrollment.student_id)
+course         1:N  course_enrollment (course_enrollment.course_id)
+instructor     1:N  course            (course.instructor_id)
+instructor     1:N  admin_class       (admin_class.head_teacher_id, ON DELETE SET NULL)
+```
+
+**枚举类型（4 个）**：
+
+| 枚举 | 取值 | 使用位置 |
+|------|------|----------|
+| `user_role` | `admin` / `teacher` / `student` | `users.role` |
+| `course_status` | `draft` / `published` / `archived` | `course.status`（教师取消开课置 `archived`） |
+| `order_status` | `pending` / `paid` / `cancelled` / `refunded` | `orders.status` |
+| `enrollment_status` | `enrolled` / `completed` / `dropped` | `course_enrollment.status` |
+
+**数据一致性约束**：
+
+- `student.total_credits` 是**派生列**，只由同事务全量重算（`StudentMapper.recomputeTotalCredits`）维护，绝不做 `+=` 增量累加；改判不及格、退选、重复录入都能自动收敛。
+- 选课记录以 `(student_id, course_id, academic_year, term)` 唯一，重复选课与重复录分由数据库天然拒绝。
+- 退选只把 `status` 置 `dropped`，不删除行，保留按学年查询的成绩历史；`score >= 60` 才把该课程学分支计入已修总学分。
 
 ### 4.2 构件级设计（服务拆分）
 

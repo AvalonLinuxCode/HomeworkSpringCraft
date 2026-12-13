@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eduplatform.mapper.UserMapper">
+
+    <!--
+        口令列只读写 BCrypt 摘要，任何 SQL 注释、日志与响应都不回显明文。
+        role 是 PostgreSQL 枚举 user_role：写入必须 #{role}::user_role，读出统一 role::text。
+    -->
+
+    <resultMap id="demoAccountMap" type="com.eduplatform.vo.DemoAccountVO">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="subtitle" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="teacherProfileMap" type="com.eduplatform.vo.TeacherProfileVO">
+        <constructor>
+            <idArg column="instructor_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="avatar" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="course_count" javaType="java.lang.Long"/>
+            <arg column="student_count" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <!-- ========== 账号单条查询 / 写入 ========== -->
+
+    <select id="selectByUsername" resultType="com.eduplatform.entity.User">
+        SELECT id, username, password, email, role::text AS role, avatar, created_at, updated_at
+        FROM users
+        WHERE username = #{username}
+    </select>
+
+    <select id="selectByEmail" resultType="com.eduplatform.entity.User">
+        SELECT id, username, password, email, role::text AS role, avatar, created_at, updated_at
+        FROM users
+        WHERE email = #{email}
+    </select>
+
+    <insert id="insertUser" parameterType="com.eduplatform.entity.User"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (username, password, email, role, avatar)
+        VALUES (#{username}, #{password}, #{email}, #{role}::user_role, #{avatar})
+    </insert>
+
+    <update id="updatePassword">
+        UPDATE users
+        SET password = #{password}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateEmail">
+        UPDATE users
+        SET email = #{email}
+        WHERE id = #{id}
+    </update>
+
+    <!-- ========== 演示态候选账号 ========== -->
+
+    <select id="selectAdminAccounts" resultMap="demoAccountMap">
+        SELECT id,
+               id AS user_id,
+               username AS name,
+               '管理员' AS subtitle
+        FROM users
+        WHERE role = 'admin'::user_role
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectTeacherAccounts" resultMap="demoAccountMap">
+        SELECT i.id AS id,
+               u.id AS user_id,
+               i.name AS name,
+               u.username AS subtitle
+        FROM instructor i
+        JOIN users u ON u.id = i.user_id
+        ORDER BY i.id ASC
+    </select>
+
+    <select id="selectStudentAccounts" resultMap="demoAccountMap">
+        SELECT s.id AS id,
+               u.id AS user_id,
+               s.name AS name,
+               u.username AS subtitle
+        FROM student s
+        JOIN users u ON u.id = s.user_id
+        ORDER BY s.id ASC
+    </select>
+
+    <!-- ========== 教师个人中心（T1） ========== -->
+
+    <select id="selectTeacherProfile" resultMap="teacherProfileMap">
+        SELECT i.id AS instructor_id,
+               i.name AS name,
+               i.title AS title,
+               i.avatar AS avatar,
+               i.description AS description,
+               u.username AS username,
+               u.email AS email,
+               u.id AS user_id,
+               (SELECT COUNT(*) FROM course c WHERE c.instructor_id = i.id) AS course_count,
+               (SELECT COUNT(DISTINCT e.student_id)
+                  FROM course_enrollment e
+                  JOIN course c ON c.id = e.course_id
+                 WHERE c.instructor_id = i.id
+                   AND e.status != 'dropped'::enrollment_status) AS student_count,
+               i.created_at AS created_at
+        FROM instructor i
+        LEFT JOIN users u ON u.id = i.user_id
+        WHERE i.id = #{instructorId}
+    </select>
+</mapper>

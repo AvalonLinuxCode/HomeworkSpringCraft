@@ -47,6 +47,9 @@ class CourseServiceImplTest {
     @Mock
     private CategoryMapper categoryMapper;
 
+    @Mock
+    private com.eduplatform.mapper.CourseEnrollmentMapper courseEnrollmentMapper;
+
     @InjectMocks
     private CourseServiceImpl courseService;
 
@@ -60,7 +63,7 @@ class CourseServiceImplTest {
         });
 
         Long id = courseService.create(new CourseDTO("标题", "描述", BigDecimal.valueOf(99.99),
-                1L, 2L, "cover.png", List.of("tag1"), "{}"));
+                null, null, null, null, 1L, 2L, "cover.png", List.of("tag1"), "{}"));
 
         assertThat(id).isEqualTo(9L);
         ArgumentCaptor<Course> captor = ArgumentCaptor.forClass(Course.class);
@@ -74,7 +77,7 @@ class CourseServiceImplTest {
         when(instructorMapper.selectById(1L)).thenReturn(null);
 
         assertThatThrownBy(() -> courseService.create(new CourseDTO("标题", null, BigDecimal.valueOf(99.99),
-                1L, null, null, null, null)))
+                null, null, null, null, 1L, null, null, null, null)))
                 .isInstanceOf(NotFoundException.class);
         verify(courseMapper, never()).insertCourse(any());
     }
@@ -84,7 +87,7 @@ class CourseServiceImplTest {
         when(instructorMapper.selectById(anyLong())).thenReturn(new com.eduplatform.entity.Instructor());
 
         assertThatThrownBy(() -> courseService.create(new CourseDTO("标题", null, BigDecimal.valueOf(-1),
-                1L, null, null, null, null)))
+                null, null, null, null, 1L, null, null, null, null)))
                 .isInstanceOf(ValidationException.class);
     }
 
@@ -101,7 +104,8 @@ class CourseServiceImplTest {
         when(courseMapper.selectById(99L)).thenReturn(null);
 
         assertThatThrownBy(() -> courseService.update(99L,
-                new CourseDTO("新标题", null, BigDecimal.valueOf(10), 1L, null, null, null, null)))
+                new CourseDTO("新标题", null, BigDecimal.valueOf(10),
+                        null, null, null, null, 1L, null, null, null, null)))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -114,7 +118,8 @@ class CourseServiceImplTest {
         when(courseMapper.selectById(1L)).thenReturn(course);
         when(instructorMapper.selectById(anyLong())).thenReturn(new com.eduplatform.entity.Instructor());
 
-        courseService.update(1L, new CourseDTO("  新标题  ", null, BigDecimal.valueOf(10), 1L, null, null, null, null));
+        courseService.update(1L, new CourseDTO("  新标题  ", null, BigDecimal.valueOf(10),
+                null, null, null, null, 1L, null, null, null, null));
 
         ArgumentCaptor<Course> captor = ArgumentCaptor.forClass(Course.class);
         verify(courseMapper).updateCourse(captor.capture());
@@ -128,6 +133,17 @@ class CourseServiceImplTest {
 
         assertThatThrownBy(() -> courseService.delete(1L))
                 .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void deleteRejectedWhenEnrollmentsExist() {
+        when(courseMapper.selectById(1L)).thenReturn(new Course());
+        when(courseEnrollmentMapper.countByCourseId(1L)).thenReturn(3L);
+
+        assertThatThrownBy(() -> courseService.delete(1L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("3 条选课或成绩记录");
+        verify(courseMapper, never()).deleteById(1L);
     }
 
     @Test
@@ -171,13 +187,14 @@ class CourseServiceImplTest {
 
     @Test
     void listReturnsPage() {
-        when(courseMapper.count("kw", null, null, "published")).thenReturn(2L);
-        when(courseMapper.list(eq("kw"), eq(null), eq(null), eq("published"), eq(10), eq(0)))
+        when(courseMapper.count("kw", null, null, "published", null)).thenReturn(2L);
+        when(courseMapper.list(eq("kw"), eq(null), eq(null), eq("published"), eq(null), eq(10), eq(0)))
                 .thenReturn(List.of(
                         CourseVO.from(new Course(), "讲师A", "分类A"),
                         CourseVO.from(new Course(), "讲师B", "分类B")));
 
-        PageResult<CourseVO> result = courseService.list(new CourseQuery("kw", 1, 10, null, null, "published"));
+        PageResult<CourseVO> result = courseService.list(
+                new CourseQuery("kw", 1, 10, null, null, "published", null));
 
         assertThat(result.total()).isEqualTo(2L);
         assertThat(result.records()).hasSize(2);
@@ -188,7 +205,7 @@ class CourseServiceImplTest {
         when(instructorMapper.selectById(anyLong())).thenReturn(new com.eduplatform.entity.Instructor());
 
         assertThatThrownBy(() -> courseService.create(new CourseDTO("标题", null, BigDecimal.ONE,
-                1L, null, null, null, "{bad json")))
+                null, null, null, null, 1L, null, null, null, "{bad json")))
                 .isInstanceOf(ValidationException.class)
                 .hasMessage("课程详情必须是合法的 JSON");
 
@@ -201,7 +218,7 @@ class CourseServiceImplTest {
         when(instructorMapper.selectById(anyLong())).thenReturn(new com.eduplatform.entity.Instructor());
 
         assertThatThrownBy(() -> courseService.create(new CourseDTO("标题", null, BigDecimal.ONE,
-                1L, null, null, null, "{\"a\":1} 尾巴")))
+                null, null, null, null, 1L, null, null, null, "{\"a\":1} 尾巴")))
                 .isInstanceOf(ValidationException.class)
                 .hasMessage("课程详情必须是合法的 JSON");
     }
@@ -211,7 +228,7 @@ class CourseServiceImplTest {
         when(instructorMapper.selectById(anyLong())).thenReturn(new com.eduplatform.entity.Instructor());
 
         assertThatThrownBy(() -> courseService.create(new CourseDTO("标题", null, BigDecimal.ONE,
-                1L, null, null, null, "123")))
+                null, null, null, null, 1L, null, null, null, "123")))
                 .isInstanceOf(ValidationException.class)
                 .hasMessage("课程详情必须是合法的 JSON 对象或数组");
     }
@@ -225,7 +242,7 @@ class CourseServiceImplTest {
         });
 
         courseService.create(new CourseDTO("标题", null, BigDecimal.ONE,
-                1L, null, null, null, "{\"chapters\":[]}"));
+                null, null, null, null, 1L, null, null, null, "{\"chapters\":[]}"));
 
         ArgumentCaptor<Course> captor = ArgumentCaptor.forClass(Course.class);
         verify(courseMapper).insertCourse(captor.capture());

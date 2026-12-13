@@ -7,10 +7,14 @@ import com.eduplatform.common.ValidationException;
 import com.eduplatform.dto.InstructorDTO;
 import com.eduplatform.dto.InstructorQuery;
 import com.eduplatform.entity.Instructor;
+import com.eduplatform.entity.User;
+import com.eduplatform.mapper.CourseEnrollmentMapper;
 import com.eduplatform.mapper.CourseMapper;
 import com.eduplatform.mapper.InstructorMapper;
+import com.eduplatform.mapper.UserMapper;
 import com.eduplatform.service.impl.InstructorServiceImpl;
 import com.eduplatform.vo.InstructorVO;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -42,6 +46,15 @@ class InstructorServiceImplTest {
     @Mock
     private CourseMapper courseMapper;
 
+    @Mock
+    private UserMapper userMapper;
+
+    @Mock
+    private CourseEnrollmentMapper courseEnrollmentMapper;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private InstructorServiceImpl instructorService;
 
@@ -52,7 +65,8 @@ class InstructorServiceImplTest {
             return 1;
         });
 
-        Long id = instructorService.create(new InstructorDTO("  张老师  ", "/a.png", "资深讲师", "十年经验"));
+        Long id = instructorService.create(new InstructorDTO("  张老师  ", "/a.png", "资深讲师", "十年经验",
+                null, null, null));
 
         assertThat(id).isEqualTo(7L);
         ArgumentCaptor<Instructor> captor = ArgumentCaptor.forClass(Instructor.class);
@@ -66,7 +80,8 @@ class InstructorServiceImplTest {
 
     @Test
     void createWithBlankNameThrowsValidation() {
-        assertThatThrownBy(() -> instructorService.create(new InstructorDTO("   ", null, null, null)))
+        assertThatThrownBy(() -> instructorService.create(new InstructorDTO("   ", null, null, null,
+                null, null, null)))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("姓名");
 
@@ -86,7 +101,8 @@ class InstructorServiceImplTest {
     void updateWithUnknownIdThrowsNotFoundAndSkipsWrite() {
         when(instructorMapper.selectById(99L)).thenReturn(null);
 
-        assertThatThrownBy(() -> instructorService.update(99L, new InstructorDTO("张老师", null, null, null)))
+        assertThatThrownBy(() -> instructorService.update(99L, new InstructorDTO("张老师", null, null, null,
+                null, null, null)))
                 .isInstanceOf(NotFoundException.class);
 
         verify(instructorMapper, never()).updateById(any(Instructor.class));
@@ -108,6 +124,8 @@ class InstructorServiceImplTest {
     void deleteWithoutCoursesDeletesRow() {
         when(instructorMapper.selectById(5L)).thenReturn(instructor(5L, "测试讲师"));
         when(courseMapper.countByInstructorId(5L)).thenReturn(0L);
+        when(courseEnrollmentMapper.countGradedByInstructor(5L)).thenReturn(0L);
+        when(instructorMapper.deleteById(5L)).thenReturn(1);
 
         instructorService.delete(5L);
 
@@ -150,6 +168,73 @@ class InstructorServiceImplTest {
         // 前台全量列表必须带封顶 LIMIT，不能再说「一次拉全表」
         verify(instructorMapper).list(null, InstructorServiceImpl.FRONT_MAX, 0);
         verify(instructorMapper, never()).list(null, Integer.MAX_VALUE, 0);
+    }
+
+    @Test
+    void createWithAccountCreatesTeacherUserAndBackfillsId() {
+        when(passwordEncoder.encode("123456")).thenReturn("$2a$10$encoded");
+        when(userMapper.insertUser(any(User.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, User.class).setId(11L);
+            return 1;
+        });
+        when(instructorMapper.insert(any(Instructor.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, Instructor.class).setId(8L);
+            return 1;
+        });
+
+        Long id = instructorService.create(new InstructorDTO("教师甲", null, "讲师", null,
+                "teacher09", "t9@example.com", "123456"));
+
+        assertThat(id).isEqualTo(8L);
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).insertUser(userCaptor.capture());
+        assertThat(userCaptor.getValue().getRole()).isEqualTo("teacher");
+        assertThat(userCaptor.getValue().getPassword()).isEqualTo("$2a$10$encoded");
+
+        ArgumentCaptor<Instructor> instructorCaptor = ArgumentCaptor.forClass(Instructor.class);
+        verify(instructorMapper).insert(instructorCaptor.capture());
+        assertThat(instructorCaptor.getValue().getUserId()).isEqualTo(11L);
+    }
+
+    @Test
+    void createWithDuplicateUsernameRejectsBeforeInsert() {
+        when(userMapper.selectByUsername("teacher01")).thenReturn(new User());
+
+        assertThatThrownBy(() -> instructorService.create(new InstructorDTO("教师乙", null, null, null,
+                "teacher01", null, null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("用户名已存在");
+
+        verify(userMapper, never()).insertUser(any(User.class));
+        verify(instructorMapper, never()).insert(any(Instructor.class));
+    }
+
+    @Test
+    void deleteWithGradedRecordsRejectsAndSkipsWrite() {
+        when(instructorMapper.selectById(5L)).thenReturn(instructor(5L, "测试讲师"));
+        when(courseMapper.countByInstructorId(5L)).thenReturn(0L);
+        when(courseEnrollmentMapper.countGradedByInstructor(5L)).thenReturn(3L);
+
+        assertThatThrownBy(() -> instructorService.delete(5L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("3")
+                .hasMessageContaining("录分");
+
+        verify(instructorMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void deleteRemovesLinkedUserAccount() {
+        Instructor linked = instructor(5L, "测试讲师");
+        linked.setUserId(9L);
+        when(instructorMapper.selectById(5L)).thenReturn(linked);
+        when(courseMapper.countByInstructorId(5L)).thenReturn(0L);
+        when(courseEnrollmentMapper.countGradedByInstructor(5L)).thenReturn(0L);
+        when(instructorMapper.deleteById(5L)).thenReturn(1);
+
+        instructorService.delete(5L);
+
+        verify(userMapper).deleteById(9L);
     }
 
     private static Instructor instructor(Long id, String name) {

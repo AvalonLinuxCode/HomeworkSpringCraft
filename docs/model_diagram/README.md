@@ -8,14 +8,16 @@
 
 | # | 模型名称 | 可编辑源文件（v2，含轮播切片） | 导出图（v1.0，历史） | 用途 | 状态 |
 |---|----------|-------------------------------|----------------------|------|------|
-| 1 | 用例图 | `use_case_overall_v2.drawio.svg` | `use_case_overall_v1.0.svg` | 需求分析：功能模块与参与者 | ✅ 已绘制 |
+| 1 | 用例图 | `use_case_overall_v3.drawio.svg` | `use_case_overall_v1.0.svg` | 需求分析：三角色工作区与用例 | ✅ v3 已绘制（三角色） |
 | 2 | 体系结构图 | `architecture_overall_v2.drawio.svg` | `architecture_overall_v1.0.svg` | 架构设计：分层与模块 | ✅ 已绘制 |
-| 3 | E-R 图 | `er_diagram_v2.drawio.svg` | `er_diagram_core_v1.0.svg` | 数据库设计：实体与关系 | ✅ 已绘制 |
+| 3 | E-R 图 | `er_diagram_v3.drawio.svg` | `er_diagram_core_v1.0.svg` | 数据库设计：9 表与关系 | ✅ v3 已绘制（9 表 4 枚举） |
 | 4 | 类图 | `class_diagram_service_v2.drawio.svg` | `class_diagram_service_v1.0.svg` | 详细设计：四条纵向切片 | ✅ 已绘制 |
 | 5 | 时序图 | `sequence_diagram_v2.drawio.svg`（3 页：讲师 / 轮播后台 / 轮播前台） | `sequence_diagram_instructor_v1.0.svg` | 交互细节 | ✅ 已绘制 |
 | 6 | 活动图 | `activity_diagram_v2.drawio.svg` | — | 业务流程：课程上架/下架/删除 | ✅ 已绘制 |
 
 > v2 均为 `.drawio.svg`（draw.io 可编辑，含嵌入 XML），已补入 **v0.3.0 轮播（Banner）切片**；v1.0 为旧版扁平导出，保留作历史对照。
+>
+> **v0.4.0 更新**：用例图升级为 `use_case_overall_v3.drawio.svg`（管理员 / 教师 / 学生三个工作区）；E-R 图升级为 `er_diagram_v3.drawio.svg`（新增 admin_class / student / course_enrollment 三表，instructor.user_id，course 增 credit / academic_year / term / schedule，枚举补 teacher 与 enrollment_status）。体系结构图 / 类图 / 时序图 / 活动图的 v2 仍描述既有四切片，新增切片的分层与调用链以 `CodeLog/07` 为准。
 
 ---
 

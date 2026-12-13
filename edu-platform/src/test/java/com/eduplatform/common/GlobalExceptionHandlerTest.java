@@ -21,6 +21,17 @@ class GlobalExceptionHandlerTest {
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
     @Test
+    void forbiddenExceptionMapsTo403() {
+        ResponseEntity<Result<Void>> response =
+                handler.handleApplication(new ForbiddenException("这不是你开设的课程"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().code()).isEqualTo(403);
+        assertThat(response.getBody().message()).isEqualTo("这不是你开设的课程");
+    }
+
+    @Test
     void unwrapsValidationExceptionThrownByQueryConstructor() {
         BeanInstantiationException failure = new BeanInstantiationException(
                 CourseQuery.class, "Failed to instantiate [com.eduplatform.dto.CourseQuery]",

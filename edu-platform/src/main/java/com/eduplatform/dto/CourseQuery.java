@@ -9,7 +9,8 @@ import com.eduplatform.common.ValidationException;
  * 会在绑定阶段先报「null 转 int 失败」，下面的归一化逻辑根本轮不到执行。
  */
 public record CourseQuery(String keyword, Integer pageNum, Integer pageSize,
-                          Long instructorId, Long categoryId, String status) {
+                          Long instructorId, Long categoryId, String status,
+                          String academicYear) {
 
     public static final int DEFAULT_PAGE_NUM = 1;
     public static final int DEFAULT_PAGE_SIZE = 10;
@@ -25,5 +26,6 @@ public record CourseQuery(String keyword, Integer pageNum, Integer pageSize,
         if (status != null && !status.equals("draft") && !status.equals("published") && !status.equals("archived")) {
             throw new ValidationException("课程状态只能是 draft / published / archived");
         }
+        academicYear = (academicYear == null || academicYear.isBlank()) ? null : academicYear.trim();
     }
 }

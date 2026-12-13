@@ -1073,3 +1073,164 @@ h4, h5, h6 {
 .el-select-dropdown {
   box-shadow: none;
 }
+
+/* ============================================================================
+   5. v0.4.0 三角色：登录页 / 身份卡 / 角色外壳 / 占位页
+   （只在文件末尾追加，不改上方 :root 令牌与 --el-* 覆盖）
+   ========================================================================== */
+
+/* ---- 登录页（全屏，不套 layout）---- */
+.login-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-white);
+}
+.login-aside {
+  flex: 0 0 45%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-32);
+  padding: var(--spacing-64) var(--spacing-48);
+  background: var(--color-black);
+  color: var(--color-white);
+}
+.login-aside .accent-label {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.login-note {
+  margin: 0;
+  font-size: var(--text-body-lg);
+  line-height: var(--leading-body-lg);
+}
+.login-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-64) var(--spacing-48);
+}
+.login-cards {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-24);
+}
+
+/* ---- 身份卡：一卡一支强调色；按下态统一 #1e40af ---- */
+.identity-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-16);
+  width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--color-white);
+  color: var(--color-black);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.identity-card:hover {
+  background: #f1f5f9;
+  color: var(--color-black);
+}
+.identity-card:active {
+  background: #e2e8f0;
+  border-color: var(--color-black);
+  color: var(--color-black);
+}
+.identity-card .card-desc {
+  margin: 0;
+}
+.identity-card:active .card-desc,
+.identity-card:active .label-caps {
+  color: var(--color-black);
+}
+.identity-card__go {
+  margin-top: auto;
+  font-size: var(--text-body-lg);
+  line-height: var(--leading-body-lg);
+  font-weight: var(--font-weight-black);
+}
+
+@media (max-width: 900px) {
+  .login-shell {
+    flex-direction: column;
+  }
+  .login-aside {
+    flex: none;
+  }
+  .login-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- 角色外壳：el-container / 256px 浅灰侧栏 / 80px 顶栏 / 32px 主区 ---- */
+.role-shell {
+  height: 100vh;
+  background: var(--color-white);
+}
+.role-aside {
+  display: flex;
+  flex-direction: column;
+  background: #c7c2bf;
+  color: var(--color-black);
+  border-right: 2px solid var(--color-black);
+}
+.role-brand {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: var(--font-weight-black);
+  letter-spacing: -0.01em;
+  color: var(--color-black);
+  border-bottom: 2px solid var(--color-black);
+}
+.role-menu {
+  flex: 1;
+  border: none;
+}
+.role-aside-foot {
+  padding: var(--spacing-16) var(--spacing-24) var(--spacing-24);
+}
+.role-aside-foot .el-link {
+  --el-link-text-color: var(--color-black);
+  --el-link-hover-text-color: var(--color-black);
+  padding: 4px 8px;
+  font-weight: var(--font-weight-bold);
+}
+.role-aside-foot .el-link:hover {
+  background: #b9b3af;
+}
+.role-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  padding: 0 32px;
+  background: var(--color-white);
+  border-bottom: 2px solid var(--color-black);
+}
+.role-title {
+  font-size: var(--text-body-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-black);
+}
+.role-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+.role-main {
+  background: var(--color-white);
+  padding: 32px;
+}
+
+/* ---- 占位页：Pages 阶段填充前保持版面稳定 ---- */
+.page-stub {
+  min-height: 280px;
+}

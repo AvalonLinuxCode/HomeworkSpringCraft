@@ -6,7 +6,7 @@
         <router-link to="/" exact-active-class="active">首页</router-link>
         <router-link to="/courses" active-class="active">课程</router-link>
         <router-link to="/instructors" active-class="active">讲师</router-link>
-        <router-link to="/admin" class="admin-link">后台管理</router-link>
+        <router-link to="/login" class="admin-link">登录 / 切换身份</router-link>
       </nav>
     </header>
     <main class="front-main">

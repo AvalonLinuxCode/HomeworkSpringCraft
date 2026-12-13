@@ -14,6 +14,7 @@ import com.eduplatform.dto.CourseDTO;
 import com.eduplatform.dto.CourseQuery;
 import com.eduplatform.entity.Course;
 import com.eduplatform.mapper.CategoryMapper;
+import com.eduplatform.mapper.CourseEnrollmentMapper;
 import com.eduplatform.mapper.CourseMapper;
 import com.eduplatform.mapper.InstructorMapper;
 import com.eduplatform.service.CourseService;
@@ -27,6 +28,7 @@ import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Service
 public class CourseServiceImpl implements CourseService {
@@ -36,27 +38,34 @@ public class CourseServiceImpl implements CourseService {
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .build();
 
+    /** 开课学年格式：YYYY-YYYY（与数据库 ck_course_academic_year 一致）。 */
+    private static final Pattern ACADEMIC_YEAR = Pattern.compile("^\\d{4}-\\d{4}$");
+
     private final CourseMapper courseMapper;
     private final InstructorMapper instructorMapper;
     private final CategoryMapper categoryMapper;
+    private final CourseEnrollmentMapper courseEnrollmentMapper;
 
     public CourseServiceImpl(CourseMapper courseMapper, InstructorMapper instructorMapper,
-                             CategoryMapper categoryMapper) {
+                             CategoryMapper categoryMapper,
+                             CourseEnrollmentMapper courseEnrollmentMapper) {
         this.courseMapper = courseMapper;
         this.instructorMapper = instructorMapper;
         this.categoryMapper = categoryMapper;
+        this.courseEnrollmentMapper = courseEnrollmentMapper;
     }
 
     @Override
     @Transactional(readOnly = true)
     public PageResult<CourseVO> list(CourseQuery query) {
-        long total = courseMapper.count(query.keyword(), query.instructorId(), query.categoryId(), query.status());
+        long total = courseMapper.count(query.keyword(), query.instructorId(), query.categoryId(),
+                query.status(), query.academicYear());
         if (total == 0) {
             return new PageResult<>(0, List.of());
         }
         int offset = (query.pageNum() - 1) * query.pageSize();
         List<CourseVO> records = courseMapper.list(query.keyword(), query.instructorId(),
-                query.categoryId(), query.status(), query.pageSize(), offset);
+                query.categoryId(), query.status(), query.academicYear(), query.pageSize(), offset);
         return new PageResult<>(total, records);
     }
 
@@ -91,6 +100,12 @@ public class CourseServiceImpl implements CourseService {
     @Transactional
     public void delete(Long id) {
         requireCourse(id);
+        // 选课/成绩记录会经外键 ON DELETE RESTRICT 阻止删除；先查后删给出可读文案，
+        // 避免落到「课程存在订单记录」的误导提示（订单与选课是两回事）。
+        long enrollments = courseEnrollmentMapper.countByCourseId(id);
+        if (enrollments > 0) {
+            throw new BusinessException("该课程存在 " + enrollments + " 条选课或成绩记录，无法删除");
+        }
         try {
             courseMapper.deleteById(id);
         } catch (DataIntegrityViolationException e) {
@@ -120,7 +135,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<CourseVO> search(String keyword, int pageNum, int pageSize) {
-        return list(new CourseQuery(keyword, pageNum, pageSize, null, null, "published"));
+        return list(new CourseQuery(keyword, pageNum, pageSize, null, null, "published", null));
     }
 
     @Override
@@ -170,9 +185,37 @@ public class CourseServiceImpl implements CourseService {
         if (price.scale() > 2) {
             throw new ValidationException("课程价格最多两位小数");
         }
+        BigDecimal credit = dto.credit() == null ? BigDecimal.ZERO : dto.credit();
+        if (credit.signum() < 0 || credit.compareTo(BigDecimal.valueOf(20)) > 0) {
+            throw new ValidationException("学分必须在 0 到 20 之间");
+        }
+        if (credit.scale() > 1) {
+            throw new ValidationException("学分最多一位小数");
+        }
+        String academicYear = dto.academicYear() == null ? null : dto.academicYear().trim();
+        if (academicYear != null && academicYear.isEmpty()) {
+            academicYear = null;
+        }
+        if (academicYear != null && !ACADEMIC_YEAR.matcher(academicYear).matches()) {
+            throw new ValidationException("学年格式应为 2024-2025");
+        }
+        if (dto.term() != null && dto.term() != 1 && dto.term() != 2) {
+            throw new ValidationException("学期只能是 1 或 2");
+        }
+        String schedule = dto.schedule() == null ? null : dto.schedule().trim();
+        if (schedule != null && schedule.isEmpty()) {
+            schedule = null;
+        }
+        if (schedule != null && schedule.length() > 100) {
+            throw new ValidationException("课表信息不能超过 100 个字符");
+        }
         course.setTitle(title);
         course.setDescription(dto.description());
         course.setPrice(price);
+        course.setCredit(credit);
+        course.setAcademicYear(academicYear);
+        course.setTerm(dto.term());
+        course.setSchedule(schedule);
         course.setInstructorId(dto.instructorId());
         course.setCategoryId(dto.categoryId());
         course.setCoverImage(dto.coverImage());

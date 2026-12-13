@@ -126,7 +126,7 @@ class AdminQueryBindingTest {
 
         mockMvc.perform(put("/api/admin/courses/999999")
                         .contentType("application/json")
-                        .content("{\"title\":\"x\",\"price\":0,\"instructorId\":1}"))
+                        .content("{\"title\":\"x\",\"price\":0,\"credit\":3,\"instructorId\":1}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(404))
                 .andExpect(jsonPath("$.message").value("课程不存在"));

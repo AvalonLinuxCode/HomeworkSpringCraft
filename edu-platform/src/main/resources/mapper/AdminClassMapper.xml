@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eduplatform.mapper.AdminClassMapper">
+
+    <!-- 班级出参：record 构造器映射，顺序必须与 AdminClassVO 组件顺序一致 -->
+    <resultMap id="adminClassVoMap" type="com.eduplatform.vo.AdminClassVO">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="grade_year" javaType="java.lang.Integer"/>
+            <arg column="major" javaType="java.lang.String"/>
+            <arg column="head_teacher_id" javaType="java.lang.Long"/>
+            <arg column="head_teacher_name" javaType="java.lang.String"/>
+            <arg column="student_count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="classColumns">
+        ac.id, ac.name, ac.grade_year, ac.major, ac.head_teacher_id,
+        i.name AS head_teacher_name,
+        COALESCE(cnt.student_count, 0) AS student_count
+    </sql>
+
+    <sql id="classJoins">
+        LEFT JOIN instructor i ON i.id = ac.head_teacher_id
+        LEFT JOIN (
+            SELECT class_id, COUNT(*) AS student_count
+            FROM student
+            WHERE class_id IS NOT NULL
+            GROUP BY class_id
+        ) cnt ON cnt.class_id = ac.id
+    </sql>
+
+    <select id="selectAllWithCount" resultMap="adminClassVoMap">
+        SELECT <include refid="classColumns"/>
+        FROM admin_class ac
+        <include refid="classJoins"/>
+        ORDER BY ac.id ASC
+    </select>
+
+    <select id="selectVoById" resultMap="adminClassVoMap">
+        SELECT <include refid="classColumns"/>
+        FROM admin_class ac
+        <include refid="classJoins"/>
+        WHERE ac.id = #{id}
+    </select>
+
+    <select id="countByName" resultType="long">
+        SELECT COUNT(*)
+        FROM admin_class
+        WHERE name = #{name}
+        <if test="excludeId != null">
+            AND id &lt;&gt; #{excludeId}
+        </if>
+    </select>
+</mapper>

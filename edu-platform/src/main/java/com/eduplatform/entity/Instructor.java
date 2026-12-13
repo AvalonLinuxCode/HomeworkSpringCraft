@@ -17,6 +17,10 @@ public class Instructor {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    /** 登录账号 users.id（role=teacher，1:1 可空；NULL=仅档案不能登录）。更新时允许解绑。 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private Long userId;
+
     private String name;
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
@@ -41,6 +45,14 @@ public class Instructor {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public String getName() {
